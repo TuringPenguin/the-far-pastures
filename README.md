@@ -13,7 +13,7 @@ brew bundle install
 ./run.sh
 ```
 
-After setup, `./run.sh` builds and launches the game.
+After setup, run `./run.sh` to build and launch the game.
 
 ## Controls
 
