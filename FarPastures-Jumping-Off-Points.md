@@ -1,8 +1,8 @@
 # The Far Pastures — Engineering Jumping-Off Points
 
-A companion to the [curriculum](FarPastures-Curriculum.md). These readings and experiments are optional. Pick a question that interests you and follow it as far as you like.
+Use this companion to the [curriculum](FarPastures-Curriculum.md) when a design choice or defect calls for deeper study. Start with [essential references by task](#essential-references-by-task) for the current slice. Explore [optional investigations](#optional-investigations) when a measurement, failure or question makes them useful.
 
-**Where to start.** For a short read, try Dijkstra on [why numbering should start at zero](https://www.cs.utexas.edu/~EWD/transcriptions/EWD08xx/EWD831.html). For a deeper study of systems design, start with [software architecture](#5-software-architecture) and the Parnas paper.
+For a short optional read, try Dijkstra on [why numbering should start at zero](https://www.cs.utexas.edu/~EWD/transcriptions/EWD08xx/EWD831.html). For a deeper study of systems design, start with [software architecture](#5-software-architecture) and the Parnas paper.
 
 | Topic | A question from the farm |
 |---|---|
@@ -16,7 +16,68 @@ A companion to the [curriculum](FarPastures-Curriculum.md). These readings and e
 | [8. Quantization boundaries](#8-quantization-boundaries) | Why can rounding cost the camera 96 pixels in one second? |
 | [Putting it together](#putting-it-together) | What happens when the player waters a crop? |
 
-The [current renderer](src/main.c) draws a checkerboard, culls offscreen tiles, and highlights the tile under the cursor as the camera pans. The other snippets illustrate exercises and possible designs. Types such as `Point` and `Tile` come from the lessons.
+The [SDL3 game](src/main.c) draws a checkerboard, culls offscreen tiles, and highlights the tile under the cursor as the camera pans. The other snippets illustrate exercises and possible designs. Types such as `Point` and `Tile` come from the lessons.
+
+## Essential references by task
+
+Read just the portion that answers the current decision. Each row ends in a prediction, diagram or test. Use the SDL3 reference matching the installed headers. The raylib examples below are historical comparisons for the working prototype.
+
+| When | Read just enough to… | Bring back to the project |
+|---|---|---|
+| M0 and M4 | Compare the macOS columns in [SDL high DPI](https://wiki.libsdl.org/SDL3/README-highdpi), then examine [logical presentation](https://wiki.libsdl.org/SDL3/SDL_SetRenderLogicalPresentation), [window-to-render coordinates](https://wiki.libsdl.org/SDL3/SDL_RenderCoordinatesFromWindow) and [event conversion](https://wiki.libsdl.org/SDL3/SDL_ConvertEventToRenderCoordinates). | Label window, output, logical, world and tile units on a sketch. Predict a 2× boundary and a point in a margin. Convert a sample or an event once. |
+| M1 and M2 | Locate the imported target in [SDL's CMake introduction](https://wiki.libsdl.org/SDL3/INTRO-cmake), the entry point in [main functions](https://wiki.libsdl.org/SDL3/README-main-functions) and the return contract for [window and renderer creation](https://wiki.libsdl.org/SDL3/SDL_CreateWindowAndRenderer). | Review a generated build change against the [Homebrew formula](https://formulae.brew.sh/formula/sdl3). Trace one failed startup. |
+| M3–M5 | Compare [polling](https://wiki.libsdl.org/SDL3/SDL_PollEvent) with [keyboard state](https://wiki.libsdl.org/SDL3/SDL_GetKeyboardState) and [mouse state](https://wiki.libsdl.org/SDL3/SDL_GetMouseState). Check [timer units](https://wiki.libsdl.org/SDL3/SDL_GetTicksNS) and [vsync](https://wiki.libsdl.org/SDL3/SDL_SetRenderVSync). | Explain how a quick press could be missed by a snapshot and why refresh rate cannot determine simulated time. |
+| M6–M7 | Review [quantization](#8-quantization-boundaries) and the [SDL 2D renderer overview](https://wiki.libsdl.org/SDL3/CategoryRender). | Trace the camera from fractional state to a pixel and explain which work stays on the main thread. |
+| M8–M9 | Check [CTest registration](https://cmake.org/cmake/help/latest/command/add_test.html) and [execution](https://cmake.org/cmake/help/latest/manual/ctest.1.html). Read the [work order](FarPastures-Curriculum.md#a-first-work-order). | Show a test has been discovered, can fail for the intended reason and exercises the production logic. |
+| G6 | Review [row-major layout](#row-major-ordering), [aliasing](#value-semantics-and-aliasing) and [padding](#memory-alignment-and-padding). | Estimate storage for 10,000 cells, then measure. Identify the owner and the cost of scanning just one field. |
+| First Harvest | Study [overlap](#4-computational-geometry) and the accumulator in [Fix Your Timestep!](https://gafferongames.com/post/fix_your_timestep/). | Draw one frame with no tick and one with two. Explain why one button press must survive the first and fire only once in the second. |
+
+## Optional investigations
+
+Use one question when it becomes useful. The original eight essays below are worked examples. Their further reading and experiments remain optional.
+
+### Trace a harvest through the linker
+
+For Chapter 10, pick any unfamiliar step. The [game](src/main.c) and [farming test](tests/farming.c) both call `harvest_carrot`. Its [header](src/world/farming.h) declares the function. Its [source file](src/world/farming.c) defines it. [CMake](CMakeLists.txt) compiles the core once per build configuration and links the needed objects into each executable.
+
+**Where does the call get resolved?** From the project root on macOS, predict which commands below will show a declaration, an unresolved reference or a definition.
+
+```sh
+cmake -S . -B build -DBUILD_TESTING=ON
+cmake --build build --target test_farming
+cc -std=c17 -Isrc -E tests/farming.c | grep harvest_carrot
+cc -std=c17 -Isrc -c tests/farming.c -o build/inspect-farming.o
+nm build/inspect-farming.o | grep harvest_carrot
+ar -t build/libfar_pastures_core.a
+nm -g build/libfar_pastures_core.a | grep harvest_carrot
+nm build/test_farming | grep harvest_carrot
+otool -L build/test_farming
+```
+
+The preprocessor expands the includes and leaves the declaration and calls in one translation unit. In the test object, `U _harvest_carrot` means compilation succeeded with a reference for the linker to resolve. Look for `T _harvest_carrot` in the archive and linked test in a normal unstripped build. The executable contains its own linked code. `otool -L` lists dynamic dependencies, so neither the static archive nor SDL should appear for this test.
+
+**Which helpers need a public name?** [`advance_tile_day`](src/world/terrain.c) is private to one source file. Callers advance the field through `advance_field_day`. [`tile_index`](src/world/terrain.h) is a small `static inline` definition shared through a header. Each including translation unit gets its own internal definition. The compiler can still emit a call. Compare `nm` with `nm -g` on the archive to see which names are external.
+
+**What rebuilds?** After the next change to a rule in `farming.c`, try `cmake --build build --target test_farming --verbose`. Expect the implementation to recompile and the test to relink. Changing `farming.h` can also recompile its consumers.
+
+**Where did the symbol go?** In a separate headless build with Apple Clang 21, `-DCMAKE_BUILD_TYPE=Release` and `-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON`, all seven tests passed even though `nm` no longer listed `harvest_carrot` in `test_farming`. Link-time optimization can inline a call across source files and eliminate a standalone function. Compare the disassembly before concluding which optimization occurred.
+
+### Agents and evidence
+
+- **What belongs in a task description?** Read [MIT Missing Semester on agentic coding](https://missing.csail.mit.edu/2026/agentic-coding/) alongside [AGENTS.md](AGENTS.md). Give a reviewer the smallest context that still reveals the scale policy. Compare the first failure with one from a task that specified only “port the input.” Record review and repair effort.
+- **Can the test be wrong in the same way as the code?** Read Claessen and Hughes, [QuickCheck](https://www.cs.tufts.edu/~nr/cs257/archive/john-hughes/quick.pdf), on properties and generators. Implement a bounded C loop over camera and tile sizes. Compare a scan based on interval overlap with the division-based culler. Save a minimal disagreement. No framework is required.
+- **What does a green memory check cover?** Follow the diagnostic examples for [AddressSanitizer](https://clang.llvm.org/docs/AddressSanitizer.html) and [UndefinedBehaviorSanitizer](https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html). In an isolated fixture, distinguish an invalid access from a wrong but in-bounds row stride. Predict which needs a behavioral oracle.
+
+### Systems, algorithms and performance
+
+| Trigger | Source and focus | Investigation |
+|---|---|---|
+| A tile scan becomes expensive | [Operating Systems: Three Easy Pieces](https://pages.cs.wisc.edu/~remzi/OSTEP/), chapters on the memory API, paging and translation caches, then [LLVM vectorizers](https://llvm.org/docs/Vectorizers.html) on optimization remarks | Vary stride and working set. Check compiler output and checksum before blaming the cache. |
+| Many submissions per frame | [SDL rendering source](https://github.com/libsdl-org/SDL/blob/main/src/render/SDL_render.c), at the tag matching the build for exact behavior | Follow a filled rectangle through queuing and submission. Separate visible cells, library calls and actual backend work. |
+| A save is interrupted | [Atomic Commit in SQLite](https://sqlite.org/atomiccommit.html), sections on assumptions and simulated power loss | Sketch a failure timeline for the game's file format. Identify which guarantees need OS support. This is a case study, with no database dependency implied. |
+| The first robot takes an expensive route | [Red Blob Games on A*](https://www.redblobgames.com/pathfinding/a-star/introduction.html), frontier and cost-so-far diagrams | Construct a map where BFS minimizes steps but consumes more battery. Run Dijkstra on the same map with energy as the edge weight. |
+| A background job is proposed | [OSTEP](https://pages.cs.wisc.edu/~remzi/OSTEP/) on locks and condition variables and [ThreadSanitizer](https://clang.llvm.org/docs/ThreadSanitizer.html) | Draw happens-before edges for publishing a finished map. Look for one race and one logically stale yet synchronized result. |
+| Two planets report events at the same time | Lamport, [Time, Clocks, and the Ordering of Events in a Distributed System](https://lamport.azurewebsites.net/pubs/time-clocks.pdf) | Distinguish causal order from a chosen tie-break. Explain why a local game can usually use one tick and a sequence number. |
 
 ## 1. Mathematics
 
@@ -111,7 +172,7 @@ For those hypothetical 8-byte tiles, A advances 8 bytes in its inner loop. B adv
 
 Culling skips work for objects that cannot contribute to the current picture. Our 100 × 100 farm contains 10,000 tiles. With the camera at `(0, 0)`, the 800 × 600 viewport covers 25 columns and 19 rows of 32-pixel tiles. The last row contributes 24 visible pixels.
 
-That gives 475 calls to `DrawRectangle` per frame, a 95.25% reduction from drawing all 10,000 tiles. Frame time also depends on other CPU and GPU work, so measure it separately.
+That gives 475 calls to `SDL_RenderFillRect` per frame, a 95.25% reduction from drawing all 10,000 tiles. Frame time also depends on other CPU and GPU work, so measure it separately.
 
 The starting position matters. An 80-pixel-wide view can touch either three or four columns.
 
@@ -120,7 +181,7 @@ The starting position matters. An 80-pixel-wide view can touch either three or f
 | 16 | 16–95 | 0, 1, 2 | 3 |
 | 17 | 17–96 | 0, 1, 2, 3 | 4 |
 
-The `visible_tiles` helper in [src/main.c](src/main.c) first intersects the viewport with the map. For a nonempty interval it divides the last included pixel by the tile size, then adds one to get the exclusive loop end. This works for both axes and for a negative camera position.
+The `visible_tiles` helper in [src/world/grid.c](src/world/grid.c) first intersects the viewport with the map. For a nonempty interval it divides the last included pixel by the tile size, then adds one to get the exclusive loop end. This works for both axes and for a negative camera position.
 
 ### Sprite batching
 
@@ -216,7 +277,7 @@ A third option is to group related inputs into small types, such as a `Size` hol
 
 ### A design test
 
-Imagine simulating an entire growing season without opening a window. If crop growth depends directly on raylib drawing functions, that experiment becomes awkward. One possible arrangement is for input code to translate a click into a requested action, simulation code to decide whether it succeeds, and rendering code to display the resulting terrain.
+Imagine simulating an entire growing season without opening a window. If crop growth depends directly on SDL or raylib drawing functions, that experiment becomes awkward. One possible arrangement is for input code to translate a click into a requested action, simulation code to decide whether it succeeds, and rendering code to display the resulting terrain.
 
 **Try it.** Sketch the smallest change needed to switch from a player-following camera to a scripted camera. Identify which functions should remain untouched and what tests would protect their behavior.
 
@@ -262,7 +323,7 @@ typedef struct {
 } TileB;
 ```
 
-On a system with four-byte integers aligned to four bytes, a common layout is:
+On a system with four-byte integers aligned to four bytes, the following layouts are common.
 
 ```text
 TileA   0 terrain | 1–3 padding | 4–7 moisture | 8 fertility | 9–11 padding
@@ -337,7 +398,7 @@ The first two approaches lose information every frame. Even rounding to the near
 
 **Quantization** maps a range of values to one of a smaller set of possible outputs. A **quantization boundary** is the point in a system where you make that conversion. Choosing where it belongs means deciding which distinctions a consumer can safely lose.
 
-In [the camera code](src/main.c), `camera_state.x` retains fractional pixels. Each frame, `roundf()` produces a whole-pixel camera position shared by drawing, culling, and mouse picking. If drawing rounds 31.8 to 32 while picking truncates it to 31, the leftmost screen pixel shows column 1 but selects column 0. Sharing the conversion keeps those decisions consistent.
+In [the camera code](src/camera/camera_movement.c), `camera->x` retains fractional pixels. Each frame, [`meadow_view()`](src/meadow_view.c) uses `roundf()` to produce a whole-pixel camera position shared by drawing, culling, and mouse picking. If drawing rounds 31.8 to 32 while picking truncates it to 31, the leftmost screen pixel shows column 1 but selects column 0. Sharing the conversion keeps those decisions consistent.
 
 There are two separate sources of error here. A binary float approximates 5/3. Truncating that approximation discards about two-thirds of a pixel per update. Changing `float` to `double` reduces the first error and leaves the second intact.
 
@@ -366,23 +427,23 @@ The governing rule comes from the consumer. A posted amount may already be final
 
 ### One click to water a crop
 
-Consider a future interaction with the camera at `(40, 25)` and the mouse at `(63, 39)`. Adding the camera offset gives the world point `(103, 64)`. With 32-pixel tiles, that selects column 3, row 2. The Y-coordinate falls exactly on the upper boundary of row 2.
+Consider a future interaction with the camera at `(40, 25)` and the mouse at `(63, 39)`. Adding the camera offset gives the world point `(103, 64)`. With 32-pixel tiles, that selects column 3, row 2. The Y-coordinate falls exactly on the inclusive top edge of row 2.
 
 | Discipline | Responsibility in this interaction |
 |---|---|
 | Mathematics | Convert the mouse position from screen to world coordinates. |
 | Computational geometry | Check the world point against the farm's half-open bounds. |
 | Algorithms | Compute the tile indices directly from the validated point. |
-| Systems programming | Access `map[2][3]` and preserve all other cells. |
+| Systems programming | Access row 2, column 3 in the chosen layout and preserve all other cells. |
 | Computer architecture | Organize tile data so scanning the field later uses nearby memory. |
 | Software architecture | Let the simulation decide whether watering is allowed. |
 | Game engines | Draw the updated crop when it intersects the viewport. |
 
-### Suggested study priorities
+### Choosing a follow-up
 
-For building judgment that transfers to other software projects, use this order as a guide. Each topic can be explored independently.
+Choose the discipline that explains the current uncertainty. Each topic can be explored independently.
 
-| Priority | Discipline | Skill to practice |
+| Index | Discipline | Skill to practice |
 |---:|---|---|
 | 1 | Software architecture | Choose boundaries and evaluate dependencies. |
 | 2 | Systems programming | Reason about representation, lifetime, and mutation. |

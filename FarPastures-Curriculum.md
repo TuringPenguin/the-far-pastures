@@ -1,32 +1,49 @@
 # The Far Pastures
-## A pastoral science-fiction farming game in C • Complete curriculum
 
-**For Codex.** Use this document as the project brief, syllabus and exercise bank. Begin at the checkpoint below when the learner asks to start. Everything needed for the lesson is in this document. The learner writes the game. Treat the curriculum as a sequence of lessons, not an instruction to generate the entire program.
+A curriculum in C17, computer graphics, systems design and AI-assisted engineering, organized around a pastoral science-fiction game.
 
-### Current checkpoint
+## Current checkpoint
 
-- **Resume at G6 — terrain storage design, before G6.1** (Phase II, Chapter 5, Appendix B). The learner paused here for the reading on quantization. No storage choice has been made. Start with the tradeoffs below, ask the one question, and wait.
-- **Opening question.** “For our 100 × 100 farm, which layout would you choose for the first tillable map, and why? A. A two-dimensional array of tiles. B. A flat array of tiles. C. Separate arrays for each property.”
-- **Tradeoffs.** A and B both store tiles contiguously in C. A gives direct `map[row][column]` access. B uses an explicit row stride and accommodates runtime dimensions. C can improve locality for scans of a single field once tiles have multiple properties, but requires keeping fields aligned by index. Discuss the workload before deciding. The learner wants concrete architectural tradeoffs and is comfortable with advanced engineering topics.
-- **Next exercise and code.** After the layout choice, ask G6.1 about hoe behavior on grass, water and already tilled soil. Then have the learner define `TerrainType` and `Tile` per Appendix B for a tile-based layout, initialize grass once before the loop, and render from the chosen storage. G6.2 adds one valid change per click. G6.3 checks other tiles and outside clicks before and after panning.
-- **Completed through G5.3 and P1.22** (2026-12-24). The C17 raylib game renders a 100 × 100 checkerboard of 32 × 32 pixel tiles. It culls offscreen tiles, pans with normalized WASD input at 240 px/s, checks world bounds before division, and outlines a valid selection in orange. Terrain storage and tilling are still pending.
-- **Demonstrated concepts.** Half-open bounds, inverse camera translation, output pointers, delta time, vector normalization and shared pixel rounding. The learner explained why fractional camera state must survive between frames. Reinforce the difference between float-to-int truncation and integer division, and revisit pointer syntax as needed. See [Quantization boundaries](FarPastures-Jumping-Off-Points.md#8-quantization-boundaries).
-- **Build** (2026-12-24). Both `cmake -S . -B build` and `cmake --build build` passed. Isolated movement checks covered 60 and 144 FPS.
-- **Visual tests** (2026-12-24). The learner confirmed WASD direction, consistent diagonal speed, hover highlighting while panning, changing selection under a stationary cursor, dark gray beyond the map and no highlight outside it.
+Resume from [PROGRESS.md](PROGRESS.md), the single live record of decisions and evidence. The SDL3 game is the default build. Use [M0–M9](#sdl3-migration) as a migration case study. [G6](#terrain-and-tilling) starts the terrain work. The camera review is available for transfer. No restart is needed.
 
-### Tutoring instructions
+[Product roadmap](ROADMAP.md) · [Operating modes](AGENTS.md) · [Study guide](FarPastures-Jumping-Off-Points.md) · [Agent practice](#agent-practice) · [Verification](#verification-plan) · [Technical exercises](#technical-exercises)
 
-1. Ask one focused question at a time. Include the relevant numbers and units. Wait for an attempt. If the learner answers several parts, evaluate them together and resume at the first unanswered part.
-2. Use a precise, formal tone. Evaluate arithmetic, reasoning and C syntax separately. Accept equivalent derivations. On an error, use the smallest counterexample that exposes it. Ask what the learner predicts before running a test.
-3. When spatial reasoning is difficult, draw an aligned diagram with labeled world and screen coordinates. Use green for the map, gray for unused space and orange for the origin. Leave the unknown label blank.
-4. Introduce terminology after the learner has encountered the problem. Offer hints progressively. Leave the solution and implementation to the learner unless explicitly requested. If asked to implement something, respect the requested scope.
-5. During coding lessons, inspect the available project first. Ask the learner to write a small function, test a boundary case, integrate it, then describe the visible change. Distinguish a successful build from a verified running demonstration.
-6. Support review, hint, pause, skip and resume requests. At session end provide a short checkpoint with the next question ID, demonstrated concepts, outstanding gaps and last verified build. If the learner asks to save progress, update the checkpoint in a writable copy or provide text to paste into it.
-7. At each milestone, ask the learner to reconstruct a key result without notes. Advance based on demonstrated understanding. Avoid making optional advanced topics prerequisites for an early playable farm.
+## How to learn and build
+
+Understand each important decision personally. Implement a representative example of each important technique. Automate further applications once their educational return falls. Give equal standing to technical competence, directing agents, finishing a playable game and independent judgment. A useful test of ownership is whether you can explain a decision, find where it lives, challenge a patch and recover when it fails.
+
+**Why change the sequence?** The old progression put research in chapter 43, automated agriculture in 48, travel in 64 and systematic testing in 77. That postponed the hardest product question of all. Does learning something on another planet make tomorrow's work in the orchard more interesting? Test that in the second slice. Keep the hard problems of persistent worlds and scheduling for when a player has something worth leaving behind.
+
+The old review earned its keep on inverse translation, visibility and grid boundaries. Repeating pixel arithmetic, opening a window by hand again or writing every tool variant offers little new evidence. Spending that time on a failing test, an ownership diagram or a counterexample to an agent's patch exposes different gaps. Retain one carefully chosen implementation even when an agent could produce it faster.
+
+### Graduation and responsibility
+
+| Category | Personal work | When to expand delegation |
+|---|---|---|
+| **A · Deep mastery** | Derive or explain the mechanism and implement a small example yourself. Prior evidence counts. A disposable experiment is enough when production would be premature. | Meet the relevant exercise's exit test unaided on a changed input or unfamiliar implementation. Keep the invariant and review responsibility. |
+| **B · Guided engineering and delegation** | Specify the player outcome, choose among designs, supply an expected result and inspect a failure path. Pair on one integration point if unfamiliar. | Explain why the design fits and catch the listed failure. Delegate extensions under the contract. |
+| **C · Aggressive automation** | Give the tool a narrow job, understand its effects and inspect its output. | Automate from the start. Retain the check below. Intervene on a failed check or a new policy decision. |
+
+Apply the category to a decision or technique. For example the save schema is A, slot management is B and generating fixtures is C. Use only the exit test relevant to the current work. Progress on the game can continue while an unfamiliar technique remains a study item. If a later bug exposes a gap, return to one focused example. At the next session retrieve a rule without notes and at the next feature apply it in a new context, such as picking bounds reused for a building footprint.
+
+| Category C work | What to verify before accepting it |
+|---|---|
+| Boilerplate, declarations, formatting, mechanical API replacements, repetitive platform glue and routine refactors | Review the scoped diff, compile with warnings, compare behavior and check failure returns against the actual API. |
+| Build configuration, approved dependency setup, packaging scripts and continuous integration | Inspect versions, linkage and clean-build logs. Prove a deliberately failing local test fails the job. New dependencies and release policy stay with Aaron. |
+| Test and benchmark scaffolding, debug overlays, log collection | Check discovery count, detect a known fault, verify output equivalence and exclude instrumentation from performance samples. |
+| Content definitions, asset conversion and documentation maintenance | Spot-check an output against its source, verify rights, references, IDs and reproducibility. Reject invented controls or progress. |
+
+### Sustainable sessions
+
+In an ordinary **10-hour week**, start with about 3 hours of fundamentals and manual work, 2 of architecture, 3 of assisted delivery and 2 of testing, debugging and review. Borrow from integration for unfamiliar C lifetimes, or from study for playtesting near release. Measure actual effort on a few slices before forecasting. The earlier cumulative hour estimates are too uncertain to schedule content or predict agent savings.
+
+In **3–5 hours**, take one behavior. Spend 30 minutes defining it, 45 on a prediction or small manual example, 60 on the narrowest change and 45 on review and demonstration. Use extra time for a failure case or playtest. If interrupted, leave a reproducible case and next action. Skip optional breadth without accumulating a backlog of missed drills.
+
+At each substantial checkpoint record three separate observations in [PROGRESS.md](PROGRESS.md) when saving. **Knowledge** names an unaided result and a gap. **Automation** names a delegated task, an independent check and any intervention. **Product** states what a player can now do and which build or play evidence supports it. A maintenance session may leave a dimension unchanged. Avoid treating code volume, exercise counts or generated share as progress.
 
 ## Game design brief
 
-The player starts with a small homestead in an agricultural research community. A day might include tending an orchard, repairing an irrigation pump, meeting a botanist and observing a distant planet through a village telescope. At the highest development level on each planet, the player can restore or build a gateway. Each destination presents a distinct ecological problem. Existing homes and relationships persist.
+The player starts with a small homestead in an agricultural research community. A day might include tending an orchard, repairing an irrigation pump, meeting a botanist and observing a distant planet through a village telescope. At the highest development level on each planet, the player can restore or build a permanent gateway. Each destination presents a distinct ecological problem. Existing homes and relationships persist.
 
 The proposed design favors player-directed days, gradual scientific discovery, optional automation and long-term investment in a community. There is no mandatory combat or deadline. Use original characters, maps, narrative, music and artwork. The title, planet names, equipment and technical choices are provisional.
 
@@ -51,7 +68,7 @@ Place a farmhouse, orchard and workshop beside a village square. The cooperative
 | Borealis | Glaciers and geothermal valleys with isolated research outposts | Short growing seasons | Insulation, heating, artificial light, vertical farming and climate regulation |
 | Luminara | Luminous forests and research colonies | Unfamiliar ecological relationships | Alien horticulture, environmental adaptation, remote laboratories and advanced gateways |
 
-Develop Verdantia first. A proposed initial release includes Verdantia and Pelagia. The other worlds are expansion candidates. Test portal travel with two tiny maps before investing in second-world content.
+Develop Verdantia first. Aim for one connected story across Verdantia and Pelagia in the initial release. The other worlds are expansion candidates. Test portal travel with two tiny maps before investing in second-world content.
 
 ### Technology trees
 
@@ -76,800 +93,274 @@ Use observations, samples, experiments, specialist relationships and community p
 | 4 | Mastery | Complete the planet's scientific and community projects. |
 | 5 | Portal activation | Supply components and energy, calibrate the destination and enable return travel. |
 
-### Working technical decisions
+## Architecture and boundaries
 
-Use C17, raylib, CMake and a macOS desktop target for a single-player game. Start with a top-down orthogonal grid, 32 × 32 pixel tiles, continuous character positions, tile-based interactions, original 2D sprites and simple collision tests. Use fixed simulation ticks once the first map renders. Defer multiplayer. Keep simulation state independent of drawing calls.
+Target single-player desktop macOS with C17 and minimal CMake. Use SDL3 for platform services and initially `SDL_Renderer` for 2D. The 800 × 600 prototype has an orthogonal world, 32 × 32 pixel tiles, an unbounded panning camera and a bounded 100 × 100 map. Retain continuous positions and tile-based interactions. Plan for original sprites and simple collisions. Reconsider the renderer only if a measured constraint or required effect justifies it. Image, font and audio helper libraries are later choices.
 
-### Milestones
+```text
+window events + held input + elapsed time (SDL3)
+        ↓ translate to game units, reject margins, identify actions
+camera and picking (plain C) → requested action and target
+        ↓
+game rules + owned state (plain C) ← commands and ticks from headless tests
+        ↓ read-only view
+presentation (SDL_Renderer, later audio and UI)
+```
 
-| Version | Demonstration |
+Keep handles, event structures, clock reads and drawing out of rule functions. The app owns platform resources and their failure paths. The game owns camera math, state, time policy, simulation, identity and save semantics. Readers borrow state for a defined lifetime. Resolve input against a documented camera snapshot. Drawing may derive a cache but cannot advance a crop. Start with functions and a small shared C target when tests need it. Defer an engine, generic backend interface, ECS, job system and scripting runtime until a concrete requirement outweighs their cost.
+
+For a significant decision Aaron records the workload, invariant, options, cost in bytes or time, chosen rationale, disconfirming test and trigger to reconsider. Keep unsettled choices open. Prefer small reversible trials when evidence is weak.
+
+## SDL3 migration
+
+The December 25 discussion becomes a permanent, bounded chapter between G5 and G6. **M numbers refer to migration exercises**, independent of milestone numbers. Group them into working changes. Verify behavior against the [Meadow acceptance cases](#meadow-acceptance-cases). Only the SDL3 implementation is maintained. Keep tilling, resize features and a simulation clock separate.
+
+**M0 · B · Write the parity contract first.** On a display with 2× pixel density an 800 × 600 window in window coordinates might have 1600 × 1200 output pixels. A fixed 800 × 600 logical canvas keeps the current view and may require bars. A native-pixel view with 32-pixel tiles can reveal more land and change apparent tile size. Which coordinate policy preserves the intended experience, and what observation would falsify it? Aaron chooses the policy and supplies a failing example. Recommend fixed logical coordinates for parity. Decide how cursor fractions, margins, frame pacing and pauses are handled. Separate actual observations from predictions on unavailable hardware.
+
+| ID and class | Work and exit evidence |
 |---|---|
-| 0.1 · The Meadow | Open a window, draw and pan a terrain grid, highlight tiles and modify grass. |
-| 0.2 · The Homesteader | Walk an animated character around a cottage, trees, rocks and water with camera following and collisions. |
-| 0.3 · The First Harvest | Select tools, till, plant, water, sleep and harvest into inventory. |
-| 0.4 · A Working Farm | Buy seeds, sell crops, craft, build, experience seasons and weather, save and reload. |
-| 0.5 · The Village | Meet three to five residents with schedules, dialogue, relationships and requests. |
-| 0.6 · The Agricultural Scientist | Record observations, complete research and use a greenhouse. |
-| 0.7 · The Automated Homestead | Operate solar panels, batteries, irrigation, processors and agricultural robots. |
-| 0.8 · The Observatory | Survey another world and restore a gateway through a community project. |
-| 0.9 · Beyond the Meadow | Visit a second planet, grow a local crop and return to an intact first farm. |
-| 1.0 · The Far Pastures | Complete two planetary arcs, balance progression, polish presentation and test distribution. |
+| M1 · C · Dependencies | Delegate Homebrew and CMake discovery and linking with `SDL3::SDL3`. Verify the installed package, C17 and a clean build. Check that the game links SDL3 and the tests build with `-DBUILD_GAME=OFF` and no graphics dependencies. |
+| M2 · B · Lifecycle | Draw ownership from initialization through window and renderer creation to reverse cleanup. Delegate startup and error reporting. Trace a failure after partial acquisition and normal quit, each resource released exactly once. |
+| M3 · B · Events | Compare an explicit polling loop with callbacks. Prefer the simple loop for the existing control flow. Explain draining a queue, close and Esc, and test quit during movement. |
+| M4 · B · Input | Contrast held WASD with button-down events. Map window samples or events into render coordinates once. Reject invalid positions including fractional negatives before truncation. Demonstrate focus loss, opposite keys, stationary hover and scale agreement. |
+| M5 · A · Timing | Derive seconds from successive nanosecond readings and calculate displacement by hand. Keep frame pacing separate from elapsed time. Predict normal, zero and stalled frames, specify the stall policy and check the units in a trace. |
+| M6 · A · Vectors | Replace the raymath dependency with a small C normalization example. Aaron handles zero and diagonal input, then checks an unfamiliar vector and explains why rounding belongs after accumulation. Delegate call-site rewiring. |
+| M7 · B · Rendering | Delegate clear, visible tile fills, orange outline and presentation on the main thread. Trace a partial row from world to display. Confirm drawing, culling and picking use the same rounded camera. |
+| M8 · A · Equivalence | Author a boundary oracle before delegation. Compare old and new helpers on fixed traces and run the play checks below. Detect a deliberately wrong rounding or edge rule. Record unresolved differences. |
+| M9 · B · Review | Independently trace one frame and one shutdown. Verify a headless test can run without a window, examine linkage, remove stale setup guidance and explain why no second rendering backend is needed. Accept parity or specify the smallest remaining repair. |
 
-## Curriculum • 25 phases, 79 chapters
+## Terrain and tilling
 
-Each chapter gives a guiding question, the concepts to derive and a practical task. Treat the end-of-phase demonstration as a way to check understanding.
+**G6 · ARCHITECT MODE.** Compare storage for 10,000 cells, single clicks, visible-row traversal and a possible future moisture scan. A fixed array and a contiguous flat allocation both offer O(1) lookup and row-major traversal. At a hypothetical 8 bytes per tile both need 80,000 bytes of elements. A 2D array gives `map[row][column]` and a known stride. A flat array makes runtime dimensions easier but requires correct `row * width + column` and allocation checks. Separate property arrays can reduce traffic for field-only scans at the cost of keeping indices synchronized. Storage duration is a separate choice. Measure `sizeof`, don't assume an enum width. Aaron chooses and gives the condition for revisiting.
 
-### Phase I • Computer graphics fundamentals
+**G6.1–G6.3.** Define the hoe transition table first. For tile-based layouts use `TerrainType` and `Tile`. Initialize grass once, outside the frame loop. Aaron implements one checked transition in plain C and a negative case. Delegate wiring the press event, terrain colors and repeated tests. Ensure a held button cannot paint the next tile when panning. Verify all unaffected cells. Keep water as a test fixture if the field is entirely grass.
 
-#### Chapter 1 — Pixels and raster displays
+## Agent practice
 
-**How does a window represent an image?**
+Treat supervision as a skill with its own evidence. **A** covers requirements, independent test design, debugging and review judgment. **B** covers planning and directing delegated changes. **C** covers executing repetitive checks and producing scaffolding. Increase autonomy only when you can reproduce a failure and reject a plausible wrong result. Use the same contract whether working solo, with a limited assistant or with several capable agents.
 
-Pixels, raster order, framebuffers, RGB and alpha, zero-based indices, resolution and frame timing.
+### A first work order
 
-Open an 800 × 600 window. Draw a pixel, rectangle, circle, coordinate label and frame counter. Test the last pixel on each edge.
+Draft the expectations yourself before showing an agent an implementation. For the port, one possible small task after M0 is to make selection checks repeatable.
 
-#### Chapter 2 — Coordinate systems
+> **Outcome.** Exercise the existing picker from a C test executable with no window. Keep the application playable.
+>
+> **Contract.** Given integer screen and rounded camera pixels and positive sizes within representable arithmetic, return a valid cell exactly inside the map. On failure leave the output untouched.
+>
+> **Scope.** Share the production helper, add CTest registration and focused cases. Keep SDL events, terrain storage, new frameworks and unrelated refactors out. Stop if extraction changes the API or requires a new library.
+>
+> **Evidence.** Show a failing boundary case against a disposable faulty version, then passing output against the shared helper. Report commands, test count, changed files and remaining gaps.
 
-**How can a stationary tree have different coordinates?**
+Supply the relevant function, build target and decisions. Withhold one independently computed example for review. An agent can copy a bug into both code and expectations. A withheld case gains its value from a separate derivation. Change one variable at a time when investigating a mismatch.
 
-Origins, units, axes, local space, translation and its inverse.
+### Progression of delegated responsibility
 
-Reconstruct both conversions. Draw three stationary points and test screen-to-world round trips.
+| Milestone | Exercise | Evidence for increasing autonomy |
+|---|---|---|
+| 1 · Specification | Translate “same feel” into units and examples. Split build glue, pure math and visual parity. Audit AGENTS.md for stale raylib rules. Give only necessary context. Compare a manual edit, a compiler-assisted rename and an agent patch. | Detect a successful build that still selects the wrong tile. Explain which work was fastest to do directly including review time. |
+| 2 · Test-driven development | Before integration, write one failing crop transition test. Implement the minimum rule, then refactor while green. Delegate input and feedback. Generate action sequences and reduce one failing sequence to a regression. | Reject a patch that awards the harvest twice, even when its own tests pass. |
+| 3 · Independent review | Author a tiny versioned save fixture from the schema. Have one implementation written from the contract and review the diff yourself before a separate review pass sees the author's explanation. | Catch an omitted field by comparing the next simulated day. Show the last good save survives rejection. |
+| 4 · Context management | Freeze a small prerequisite interface. Give separate tasks to a graph validator and a journal view. Send each the contract and relevant files. Refresh context after a change. | Integrate in either order against a fixture. Catch a stale assumption about “all” versus “any” prerequisites. |
+| 5 · Parallel work | With parallel work authorized, assign one writer per disjoint file set, a common fixture, one integration owner and a merge order. Split power allocation from hauling. | Reproduce a conflict that neither component test covers, such as power loss after reservation. Resolve ordering in the specification and replay the joint trace. |
+| 6 · Competing proposals | Give two independent approaches the same seed set and reachability contract. Compare repair versus rejection on failures, worst observed retries, complexity and ease of diagnosis. | Reject both if neither preserves the authored gate. Keep the simple authored fallback. |
+| 7 · Optimization | Specify a workload and budget before requesting a faster scheduler. Keep the slow reference and withhold a stress trace. | Demonstrate matching state and a repeatable improvement including memory cost, or decline the optimization. |
+| 8 · Drift and debt | Trace one relationship change from dialogue to save. Look for duplicate rules, stale instructions and generated abstractions. Record cost, owner and revisit trigger for deferred debt. | Remove one redundant path under regression tests or justify retaining it. Explain unfamiliar generated code unaided. |
+| 9 · Supervised delivery | Delegate a release candidate checklist and packaging. Retain release authority and test the artifact from a clean environment. | Distinguish CI success from player success. Reproduce one failed installation or upgrade, then document rollback. |
 
-#### Chapter 3 — Cameras
+**When delegation fails.** Stop expanding the diff. Save the smallest input, expected result, actual result and tool versions. Classify the fault as specification ambiguity, stale context, implementation, build environment or a bad test. Check the oracle first. Isolate the failing change, preserve unrelated work, repair the contract and retry with a smaller write scope. If diagnosis costs more than the change, take the core back or use a deterministic tool. Keep a regression. Review repeated failures before increasing autonomy again.
 
-**Which part of a larger world appears in the window?**
+## Verification plan
 
-Viewport, following, clamping, independent axes, negative origins, centering, scaling and interpolation.
+Aaron defines significant invariants and acceptance cases before implementation. Use representative partitions, metamorphic properties (predict how the answer changes under a transformed input), and independent references. Compare a new implementation to the old one for compatibility and to a separate model for correctness. A disagreement needs diagnosis even when the old behavior wins a snapshot test.
 
-Test oversized, equal and undersized maps. Follow a moving marker, then add zoom and optional smoothing. Predict the point beneath the cursor before zooming.
+### Meadow acceptance cases
 
-#### Chapter 4 — Visibility and clipping
-
-**When can an object's anchor be offscreen while the object remains visible?**
-
-Half-open intervals, bounding boxes, rectangle intersection, clipping and culling.
-
-Draw a partially visible building, visualize both rectangles and count visible objects. Compare rejecting a whole object with clipping its visible portion.
-
-**Phase demonstration** — Pan across a world, preserve object positions and explain what happens at every boundary.
-
-### Phase II • Tile maps and terrain
-
-#### Chapter 5 — Grid coordinates
-
-**How does map[2][3] acquire a world position?**
-
-Rows, columns, anchors, scaling, integer division, floor and inverse mapping.
-
-Use Appendix B. Draw 10 × 10 and then 100 × 100 grids. Test rectangular tiles, edge clicks and negative camera coordinates.
-
-#### Chapter 6 — Arrays and memory
-
-**How does a rectangular farm fit into linear memory?**
-
-Row-major ordering, pointer arithmetic, allocation, ownership, bounds and cache locality.
-
-Implement fixed and dynamically allocated maps. Derive indexing, validate dimensions, compute bytes, test retrieval and release memory.
-
-#### Chapter 7 — Terrain representation
-
-**Which properties belong to a tile and which belong to its type?**
-
-Enums, structs, metadata tables, ground layers and occupancy.
-
-Represent grass, dirt, tilled soil, sand, stone, water, mountain and road. Give walkability and cultivation independent rules. Ensure a blocking tree can occupy grass without replacing its soil.
-
-#### Chapter 8 — Mouse interaction
-
-**Which tile is the cursor pointing at after the camera moves?**
-
-Screen-to-world and world-to-grid conversions, hover, button transitions, dragging and reach.
-
-Highlight the hovered tile, display its indices, paint valid cells and reject clicks in empty margins. Check the selection after panning and zooming.
-
-**Phase demonstration** — Show an interactive agricultural map editor with bounded input.
-
-### Phase III • Game architecture
-
-#### Chapter 9 — The game loop
-
-**Why might the same crop grow at different rates on two computers?**
-
-Elapsed time, fixed ticks, accumulator, input, simulation, interpolation, rendering and shutdown.
-
-Separate input, update and render. Add pause, speed control and single stepping. Compare the same simulated duration at two frame rates.
-
-#### Chapter 10 — Organizing a C application
-
-**Which modules own resources and which consume them?**
-
-Headers, translation units, linking, internal linkage, interfaces, error paths and assertions.
-
-Introduce game, camera, map, input and renderer modules as needed. Add CMake targets for the app and independent math tests. Document initialization and cleanup order.
-
-#### Chapter 11 — Game state
-
-**What must survive when a scene is reloaded?**
-
-Persistent and transient data, simulation ownership, input state, rendering caches, transitions and reproducibility.
-
-Separate the farm model from textures and window state. Run a deterministic update without drawing and compare its result with a rendered run.
-
-**Phase demonstration** — Advance the same farm with and without rendering and compare simulation state.
-
-### Phase IV • Player movement
-
-#### Chapter 12 — Vectors
-
-**How do positions differ from displacements?**
-
-Addition, subtraction, scalar multiplication, length, normalization, distance and velocity.
-
-Compute movement toward a target. Compare axial and diagonal inputs and handle a zero direction.
-
-#### Chapter 13 — Character movement
-
-**How far should a player travel in one second?**
-
-Time units, speed, normalized input, walking, running and camera tracking.
-
-Move a rectangle with WASD, add running and follow it across map edges. Compare diagonal and straight-line distances over equal elapsed time.
-
-**Phase demonstration** — Navigate a large field with predictable speed at different rendering rates.
-
-### Phase V • Collision detection
-
-#### Chapter 14 — Geometric collision detection
-
-**When do two shapes overlap or merely touch?**
-
-Points, AABBs, circles, normals, penetration and resolution.
-
-Draw collision shapes separately from sprites. Test touching edges, corner contact and overlapping starts.
-
-#### Chapter 15 — Tile-based collision
-
-**Which tiles can block a moving character?**
-
-Candidate cells, axis resolution, sliding, passable bridges and high-speed tunneling.
-
-Block water, walls and buildings. Slide along a wall, cross a bridge, and test narrow passages and large movement steps.
-
-**Phase demonstration** — Walk around a pond and cottage without crossing blocked cells or sticking at corners.
-
-### Phase VI • Pixel art and animation
-
-#### Chapter 16 — Textures and sprites
-
-**How does one image supply many terrain and character frames?**
-
-Texture memory, sprite sheets, atlases, source and destination rectangles, alpha, filtering and alignment.
-
-Load a small original sheet, select a frame, resize it and check seams during camera motion. Release textures at shutdown.
-
-#### Chapter 17 — Character animation
-
-**What chooses the next visible frame?**
-
-Timers, state machines, direction, action duration and transitions.
-
-Animate idle, walking and running. Extend to watering, digging, harvesting, chopping and fishing as those mechanics arrive. Test interruptions.
-
-#### Chapter 18 — Rendering layers
-
-**Why should a character disappear behind a tree canopy?**
-
-Ground, objects, foreground, anchors, Y ordering, occlusion and tie breaking.
-
-Walk in front of and behind trees and fences. Sort by the correct contact point and test equally positioned objects.
-
-**Phase demonstration** — Demonstrate an animated character exploring a cottage, orchard and small solar installation.
-
-### Phase VII • Interaction and inventory
-
-#### Chapter 19 — Interaction systems
-
-**Which action should occur when multiple targets are nearby?**
-
-Reach, facing, context, target validation and input priority.
-
-Collect an object, inspect a machine, read a sign and open a door. Decide how a menu blocks underlying actions.
-
-#### Chapter 20 — Items and inventories
-
-**What distinguishes a seed type from the seeds in one slot?**
-
-Type IDs, definitions, instances, durability, stacks, capacity, equipment and ownership.
-
-Represent seeds, produce, tools, materials, components, samples and food. Add and remove items while preserving counts when storage fills.
-
-#### Chapter 21 — Inventory interface
-
-**What happens if only part of a stack fits?**
-
-Slots, hotbar, drag state, tooltips, partial transfers and cancellation.
-
-Pick up, split, transfer, equip and drop stacks. Test moving into occupied slots and closing a container during a drag.
-
-**Phase demonstration** — Collect a seed, select a tool and move produce between player storage and a chest.
-
-### Phase VIII • Farming simulation
-
-#### Chapter 22 — Soil representation
-
-**Which properties change independently on one plot?**
-
-Tilling, moisture, nutrients, fertility, irrigation, drainage and environmental modifiers.
-
-Create adjacent plots with different moisture. Water one and check that terrain and neighboring plots remain consistent.
-
-#### Chapter 23 — Crop representation
-
-**Which data belongs to a species and which to a planted specimen?**
-
-Growth stages, age, seasons, water needs, yield, regrowth and tolerance.
-
-Model seed, seedling, immature plant, maturity and harvest. Compare a single-harvest crop with a regrowing one.
-
-#### Chapter 24 — Agricultural tools
-
-**Which actions are valid for a selected plot?**
-
-Tool state, timers, reach, upgrades, area effects and resource consumption.
-
-Begin with hoe and watering can. Extend to shovel, axe, pickaxe, scythe, scanner and soil analyzer. Test invalid targets without spending resources.
-
-#### Chapter 25 — Crop growth simulation
-
-**When does a crop need to be updated?**
-
-Daily events, accumulated conditions, missed watering, weather modifiers and inactive plots.
-
-Plant and water seeds, advance days, harvest once and test full inventory. Compare repeated daily updates with an elapsed-time prediction.
-
-**Phase demonstration** — Demonstrate a first harvest from untouched grass through produce in inventory.
-
-### Phase IX • Time, seasons and weather
-
-#### Chapter 26 — Game time
-
-**How should real seconds become game days?**
-
-Scaling, modular arithmetic, hours, sleeping, scheduled events and rollover.
-
-Advance to midnight, sleep across a date change and pause time. Ensure daily events run once.
-
-#### Chapter 27 — Seasons
-
-**What changes at a seasonal boundary?**
-
-Calendar rules, crop suitability, daylight, temperature, wildlife and festivals.
-
-Define a short test year. Grow a crop across a season change and explain the outcomes indoors and outdoors.
-
-#### Chapter 28 — Weather simulation
-
-**How can weather vary while remaining reproducible?**
-
-Seeds, weighted choices, conditional transitions and environmental modifiers.
-
-Generate a forecast with clear skies, clouds, rain, snow, fog, wind, meteor showers and auroras. Test watering effects and reproducibility.
-
-**Phase demonstration** — Advance a farm through seasonal transitions with predictable event timing.
-
-### Phase X • Economy
-
-#### Chapter 29 — Currency and commerce
-
-**What must change together when a purchase succeeds?**
-
-Integer prices, affordability, inventory capacity and transaction consistency.
-
-Create a seed vendor, produce market and shipping service. Reject unaffordable or oversized purchases without losing currency.
-
-#### Chapter 30 — Agricultural economics
-
-**Which crop best fits a particular farm's constraints?**
-
-Revenue, cost, profit, land use, harvest frequency, opportunity cost and seasonal planning.
-
-Compare two crops over a season. Add a produce contract and equipment investment. Track the effects of demand and limited growing days.
-
-**Phase demonstration** — Complete the loop from buying seed to reinvesting proceeds from a harvest.
-
-### Phase XI • Crafting and construction
-
-#### Chapter 31 — Crafting
-
-**How do resources become a working machine?**
-
-Recipe data, prerequisite graphs, workstations, timers and atomic consumption.
-
-Build paths from wood to planks, stone to bricks, ore to ingots, copper to wiring, motor to pump, glass to greenhouse and sensors to scanner. Test missing ingredients and blocked outputs.
-
-#### Chapter 32 — Building placement
-
-**Can every cell in the proposed footprint be occupied?**
-
-Occupancy layers, rotation, terrain restrictions, cost, demolition and upgrades.
-
-Preview a multi-tile greenhouse. Validate the whole footprint before charging. Test rotation, collision and placement at the last map column.
-
-#### Chapter 33 — Domestic customization
-
-**Which objects can coexist on the same tile?**
-
-Furniture, fences, paths, decorations, storage, entrances and interior maps.
-
-Furnish a cottage, place a path and expand a room. Check that the entrance remains usable.
-
-**Phase demonstration** — Customize a homestead with crafted equipment, furniture and a greenhouse.
-
-### Phase XII • Persistence
-
-#### Chapter 34 — Serialization
-
-**Which bytes describe a farm after the process exits?**
-
-Text and binary formats, endianness, padding, stable IDs, versioning and validation.
-
-Design an explicit schema for terrain, crops, buildings, time, inventory, money and player state. Explain how references survive pointer changes.
-
-#### Chapter 35 — Save and load systems
-
-**How can a saved farm be verified?**
-
-Round trips, multiple slots, autosaving, migrations and incomplete saves.
-
-Reload a planted farm, verify the next day's harvest, and test truncated data without losing the last valid save. Extend the schema for residents, research and planets as they arrive.
-
-**Phase demonstration** — Exit, reopen and continue the same game with equivalent state.
-
-### Phase XIII • NPC simulation
-
-#### Chapter 36 — Entity management
-
-**How can a villager keep an identity when storage moves?**
-
-Dynamic arrays, pools, handles, generational indices, lifetimes, deferred deletion and spatial indexing.
-
-Create and remove residents, reuse a slot and prove that an old reference cannot control a new resident.
-
-#### Chapter 37 — Graph theory
-
-**How can a farm become a navigation graph?**
-
-Vertices, edges, adjacency, connectivity, weights, paths and traversal.
-
-Convert walkable cells into a graph. Compare road costs, blocked edges and disconnected districts.
-
-#### Chapter 38 — Pathfinding
-
-**Which route should a resident take to work?**
-
-Breadth-first and depth-first traversal, Dijkstra, A*, heaps, heuristics and route reconstruction.
-
-Visualize visited cells. Compare an unweighted maze with a longer but cheaper road. Test an unreachable destination and a new obstacle.
-
-#### Chapter 39 — NPC schedules
-
-**What should a resident do when rain interrupts a route?**
-
-Finite states, event queues, conditional schedules, navigation and interruptions.
-
-Schedule a botanist at home, laboratory, café, greenhouse and observatory. Handle delayed arrivals, weather, sleep and day changes.
-
-**Phase demonstration** — Observe residents following routines and adapting when the route to work is blocked.
-
-### Phase XIV • Dialogue and relationships
-
-#### Chapter 40 — Dialogue systems
-
-**How does a conversation respond to prior choices?**
-
-C strings, text layout, dialogue nodes, branches, flags, external content and simple scripts.
-
-Build a branching conversation with the botanist. Test returning after a discovery and revisiting a completed branch.
-
-#### Chapter 41 — Relationships
-
-**How can shared activities change a character's behavior?**
-
-Familiarity, friendship, trust, preferences, gifts, projects, optional romance and household life.
-
-Give three residents distinct interests. Make one relationship change unlock a conversation or shared activity. Preserve it across saves.
-
-#### Chapter 42 — Quests and community projects
-
-**How can the game recognize that a request is complete?**
-
-State machines, predicates, event subscriptions and dependencies.
-
-Build agricultural requests, equipment repair and a scientific project. Accept evidence once and prevent repeated rewards.
-
-**Phase demonstration** — Complete a community greenhouse project with residents whose dialogue reflects its outcome.
-
-### Phase XV • Scientific research and technology trees
-
-#### Chapter 43 — Technology as a graph
-
-**How can one discovery depend on several disciplines?**
-
-Directed acyclic graphs, prerequisite sets, cycle detection and topological sorting.
-
-Model the four proposed research paths. Detect a missing prerequisite and a deliberately introduced cycle before play.
-
-#### Chapter 44 — Research progression
-
-**What counts as evidence for an unlock?**
-
-Observation records, specimens, knowledge, buildings, specialists and environmental discoveries.
-
-Implement a soil experiment, equipment submission and research reward. Test duplicate submissions and the first access path to each required item.
-
-#### Chapter 45 — Technology tree interface
-
-**How can the player see what blocks an invention?**
-
-Node layout, edges, pan, zoom, hit testing, highlighting and tooltips.
-
-Select a locked greenhouse node and show outstanding requirements. Complete them and verify the new gameplay capability.
-
-**Phase demonstration** — Use research to solve an agricultural problem the current tools cannot handle.
-
-### Phase XVI • Electricity and machinery
-
-#### Chapter 46 — Electrical networks
-
-**Which devices share a power source?**
-
-Connected components, BFS, DFS, union-find, graph rebuilding and dynamic connectivity.
-
-Connect solar panels, poles, pumps and storage. Cut a central link, identify the split and reconnect. Compare adding and deleting edges.
-
-#### Chapter 47 — Energy simulation
-
-**How long can a battery power a greenhouse?**
-
-Power versus energy, timestep units, generation, consumption, capacity, deficits and priority allocation.
-
-Simulate solar, wind, storage, furnaces, heaters, refrigeration and lab demand. Balance the energy ledger during a night with insufficient supply.
-
-#### Chapter 48 — Automated agriculture
-
-**When should a machine act without a command?**
-
-Sprinkler coverage, sensor thresholds, automatic irrigation, temperature control, processors and seed dispensers.
-
-Build a moisture-triggered pump. Test low power, overlapping coverage, saturated soil and recovery.
-
-**Phase demonstration** — Operate a greenhouse through a changing day-night energy budget.
-
-### Phase XVII • Robotics and automation
-
-#### Chapter 49 — Agricultural robots
-
-**How does a robot turn a goal into physical actions?**
-
-Task states, navigation, tool use, carrying capacity, charging and recovery.
-
-Assign watering, planting, harvesting, hauling and maintenance. Start with a robot carrying one harvest to a chest and returning.
-
-#### Chapter 50 — Task scheduling
-
-**What if two robots accept the same job?**
-
-Queues, priorities, scheduling, reservations, contention, deadlock and starvation.
-
-Add a second robot. Reserve jobs and storage, cancel a job mid-route and verify that abandoned reservations are reclaimed.
-
-#### Chapter 51 — Programmable automation
-
-**How could a player specify a simple farming rule?**
-
-Optional Boolean logic, expression evaluation, parsers, interpreters, bounded execution and instruction dispatch.
-
-Express a sensor condition and a greenhouse action. Test invalid input, conflicting actions and execution limits before considering a larger scripting language.
-
-**Phase demonstration** — Delegate repetitive chores while keeping manual cultivation available.
-
-### Phase XVIII • Ecology and exploration
-
-#### Chapter 52 — Fishing
-
-**How do location and time affect catches?**
-
-Input timing, movement functions, weighted species tables, weather and collection records.
-
-Prototype one fishing interaction. Compare pond and river distributions and log newly recorded species.
-
-#### Chapter 53 — Livestock
-
-**How should animal care affect a day's production?**
-
-Shelter, feed, health, schedules, grazing and environmental preferences.
-
-Model one animal's daily routine. Test shelter access, feed shortages and production after a skipped day.
-
-#### Chapter 54 — Natural resources
-
-**How does a landscape recover after gathering?**
-
-Forests, mineral deposits, regeneration, foraging and geological surveys.
-
-Implement a renewable grove and a limited deposit. Track depletion, restoration and discoveries in the player's journal.
-
-#### Chapter 55 — Ecological simulation
-
-**Which environmental effects are useful to the player?**
-
-Population bounds, carrying capacity, pollination, soil recovery and seasonal migration.
-
-Build a small pollination experiment with otherwise identical plots. Check long-run behavior, then expose one useful observation to the player.
-
-**Phase demonstration** — Allow the player to investigate and influence an ecosystem outside the farm.
-
-### Phase XIX • Procedural generation
-
-#### Chapter 56 — Randomness
-
-**How can the same world be reconstructed from a seed?**
-
-Pseudorandom sequences, independent streams, distributions, weighted choices and sampling.
-
-Generate resource locations twice with the same seed. Verify that a cosmetic random choice cannot rearrange terrain.
-
-#### Chapter 57 — Terrain generation
-
-**How can neighboring tiles share a coherent landscape?**
-
-Interpolation, value and gradient noise, Perlin noise, amplitude, frequency, octaves and cellular automata.
-
-Visualize intermediate height and moisture fields. Vary one parameter at a time and classify terrain.
-
-#### Chapter 58 — World generation
-
-**How should rivers, paths and resources relate?**
-
-Biomes, mountains, forests, water, minerals, climate, habitats and authored landmarks.
-
-Generate a wilderness region around a fixed settlement. Protect entrances and the observatory from accidental placement.
-
-#### Chapter 59 — Generation validation
-
-**Can every player reach the required resources?**
-
-Flood fill, connectivity, placement constraints, repair and regeneration.
-
-Test a batch of seeds. Report blocked starts, isolated portals and missing resources. Repair or reject invalid maps deterministically.
-
-**Phase demonstration** — Recreate an accessible wilderness from a seed while retaining handcrafted story locations.
-
-### Phase XX • Planetary architecture
-
-#### Chapter 60 — Representing multiple worlds
-
-**What belongs to the player, planet, region or tile?**
-
-Stable world IDs, map collections, calendars, climates, local research, ownership and loading.
-
-Model a universe containing planets, regions, maps and their crops, buildings and residents. Use two tiny test maps and verify independent changes.
-
-#### Chapter 61 — Inactive-world simulation
-
-**What happens to a farm while the player is away?**
-
-Elapsed time, event scheduling, lazy evaluation, time aggregation, closed-form progress and synchronization.
-
-Choose a policy for crops, power, NPCs and machines. Compare a week away with daily stepping, especially when storage fills or power fails.
-
-**Phase demonstration** — Leave a growing farm, simulate another world and return to a consistent local state.
-
-### Phase XXI • Portal systems
-
-#### Chapter 62 — Planetary progression
-
-**What establishes readiness for another world?**
-
-Five development levels, local and global flags, unlock conditions and dependency checks.
-
-Implement arrival through level-five portal activation. Show progress and unmet requirements without imposing a time limit.
-
-#### Chapter 63 — Portal activation
-
-**What should happen when the gateway has all but one requirement?**
-
-Components, destination discovery, community restoration, stored power and calibration.
-
-Test missing energy, incomplete research and repeated activation. Consume costs once and preserve a working return route.
-
-#### Chapter 64 — Interplanetary travel
-
-**Which data travels through a portal?**
-
-Destination selection, transition states, loading, player inventory, arrival points, costs, return travel and recovery.
-
-Travel from Verdantia to Pelagia, plant a local crop and return. Test an obstructed landing site, failed load and save immediately after arrival.
-
-**Phase demonstration** — Complete a level-five gateway and a verified round trip between two persistent farms.
-
-### Phase XXII • Advanced interplanetary simulation
-
-#### Chapter 65 — Planetary specialization
-
-**Why produce a resource on one planet rather than another?**
-
-Comparative advantage, land, energy, climate constraints and production costs.
-
-Compare Verdantian grain, Pelagian marine goods, Solaran minerals, Boreal heat-intensive production and Luminaran botanical products under a shared budget.
-
-#### Chapter 66 — Interplanetary trade
-
-**When does shipping become worthwhile?**
-
-Transport costs, supply, demand, routing, contracts, transfers and market behavior.
-
-Create one scheduled shipment. Prevent duplication when destinations fill or a save occurs in transit. Measure delivered cost.
-
-#### Chapter 67 — Interplanetary agriculture
-
-**Which crops can be cultivated away from home?**
-
-Environmental compatibility, imported seeds, greenhouse controls, collections and adaptation.
-
-Test a native and imported crop in two climates. Record conditions, costs and results in the botanical journal.
-
-**Phase demonstration** — Make one meaningful cross-world production decision and preserve its consequences across saves.
-
-### Phase XXIII • Presentation and atmosphere
-
-#### Chapter 68 — Environmental animation
-
-**Which motions communicate weather, time or activity?**
-
-Wind, water, leaves, rain, snow, fireflies, clouds, turbines, machines, distant spacecraft, rings and portal effects.
-
-Animate a field and turbine at two wind speeds. Keep visual effects independent of simulation timing.
-
-#### Chapter 69 — Lighting
-
-**How can a farm remain readable at night?**
-
-Color multiplication, ambient tint, light maps, render textures, alpha, additive blending, attenuation and shaders.
-
-Compare dawn, noon and evening. Add lit windows and a greenhouse without obscuring interactable objects.
-
-#### Chapter 70 — Audio
-
-**Which sounds should change with location and season?**
-
-Ambient beds, footfalls, tools, machinery, wildlife, interiors, crossfades, music and mixing.
-
-Walk indoors during rain. Adjust sound and music separately and limit repeated machine effects.
-
-#### Chapter 71 — User interface
-
-**How can the player inspect a complex farm without losing context?**
-
-Inventory, calendar, clock, journal, encyclopedia, research, equipment, maps, relationships, travel, settings and accessibility.
-
-Unify the early interfaces. Test keyboard navigation, legibility, focus, resizing and cues that remain clear without color.
-
-**Phase demonstration** — Present a coherent day on the farm with readable controls and distinct planetary atmosphere.
-
-### Phase XXIV • Performance engineering
-
-#### Chapter 72 — Profiling
-
-**Which operation is actually limiting the game?**
-
-Wall time, CPU time, frame and tick distributions, profiling, flame graphs and regressions.
-
-Create repeatable small and large farms. Measure idle, movement, daily updates and world transitions before optimizing.
-
-#### Chapter 73 — Memory optimization
-
-**How does data layout affect simulation cost?**
-
-Caches, locality, padding, arrays of structures, structures of arrays, pools, arenas and fragmentation.
-
-Measure the memory and traversal time of two crop layouts. Check equivalent outputs and choose the simpler adequate design.
-
-#### Chapter 74 — Simulation optimization
-
-**Which work can be avoided without changing the result?**
-
-Spatial partitions, chunks, dirty flags, active lists, incremental updates, path caches and inactive maps.
-
-Optimize one measured bottleneck. Compare state against a reference run and record before-and-after timings.
-
-#### Chapter 75 — Rendering optimization
-
-**What drives frame cost as the viewport grows?**
-
-Culling, batching, atlases, render targets, draw calls, GPU buffers and transfers.
-
-Compare full-map rendering with visible-cell iteration. Estimate how zoom affects tile count and verify the output visually.
-
-#### Chapter 76 — Parallelism
-
-**Which tasks can safely run independently?**
-
-Threads, data races, synchronization, atomics, mutexes, job systems and double buffering.
-
-Only if profiling warrants it, isolate a background task such as map generation. Compare deterministic results and synchronization costs against the single-threaded baseline.
-
-**Phase demonstration** — Document reproducible performance measurements, correctness checks and the limits of the tested hardware.
-
-### Phase XXV • Testing, balancing and release
-
-#### Chapter 77 — Testing
-
-**Which game properties must remain true after every update?**
-
-Unit and integration tests, invariants, property-based tests, replay, regressions, memory and undefined behavior sanitizers.
-
-Check inventory conservation, single harvests, legal occupancy, prerequisite consistency, portal transfers and save-load equivalence. Run a long simulation.
-
-#### Chapter 78 — Game balancing
-
-**Do mechanics support player choice and a low-pressure pace?**
-
-Profitability, seasons, power budgets, research costs, relationships, automation, inflation, accessibility and playtesting.
-
-Compare manual and automated farms. Track time to first harvest and gateway, identify forced waiting and remove unintended progression locks.
-
-#### Chapter 79 — Distribution
-
-**Can someone play without a development environment?**
-
-Release builds, platform packaging, asset paths, licensing, configuration, save migration, crash reporting, documentation and continuous integration.
-
-Build a release, check assets and licenses, test from a clean directory, load an older save and document installation and controls.
-
-**Phase demonstration** — Distribute a tested desktop build with a playable farming and planetary progression loop.
-
-## Subject index
-
-| Foundation | Where to practice it |
+| Layer | Predictions and checks |
 |---|---|
-| Arithmetic, algebra, coordinate geometry and inequalities | Camera positioning, boundaries, grid transforms and inventory quantities |
-| Vectors, trigonometry, linear algebra and interpolation | Character movement, steering, sprite transforms and environmental animation |
-| Discrete mathematics, Boolean logic and modular arithmetic | Calendars, interactions, recipes and machine conditions |
-| Graph theory and algorithms | Resident navigation, research prerequisites, portals and electricity |
-| Probability, statistics and numerical methods | Weather, ecological updates, noise, profiling and balancing |
-| Optimization and economics | Crop selection, trade, capacity planning and robot scheduling |
-| C, memory, operating systems and architecture | Allocation, file handling, cache locality, timing and concurrency |
-| Data structures, AI and programming languages | Entity storage, planning, dialogue, scripting and automation |
-| Simulation, persistence and testing | Tick ordering, inactive farms, schema migration and replay |
+| Picking | On each axis hold the other valid. With 32 px tiles and a 3200 px extent, world coordinates −1, 0, 31, 32, 3199, 3200 px give invalid, 0, 0, 1, 99, invalid. Check corners, an invalid output sentinel, negative cameras and a 5 × 3 map of 48 × 16 px tiles. |
+| Culling | Compare against a simple scan of all tile intervals for positive overlap. At X = 16 and 17 px with an 80 px view expect [0,3) and [0,4) columns. A fully disjoint view yields zero tiles. At the origin the full view contains 25 × 19 tiles. |
+| Movement | From rest with constant unit input for 1 s at 240 px/s, predict length 240 px at 60 and 144 equal steps. Compare with an explicit tolerance, e.g. 0.01 px for this short trace. Zero input stays put. Include reverse, diagonal and opposing keys, uneven frames and a stalled frame. |
+| Shared transform | Camera (40,25) px and cursor (63,39) px select (3,2). Pan right 32 px under the same cursor to select (4,2). At camera X = 31.8 and cursor X = 0 the drawn left edge and pick must agree on column 1. Try one sample just outside the logical viewport where the underlying world would be valid. |
+| Window and input | Launch, close and quit with Esc. Verify WASD direction, focus changes, dark gray beyond the map, green checkerboard, orange outline only inside and correct partial tiles. Check scaled output and margins on available displays. Record window, logical and output sizes. Headless tests cannot establish visual parity. |
+| G6 change | One press on grass changes exactly the selected cell. Repeating there, pressing on water or outside, or holding while moving must cause no additional change. Compare the entire field before and after, pan away and back, then repeat near every edge. |
 
-Learn these subjects when a concrete mechanic requires them. Advanced mathematics and concurrency are optional for the first farm.
+### Evidence as the game grows
 
-## Planning estimates
+1. **Build and discovery.** Configure and compile using [AGENTS.md](AGENTS.md). Add target-local warnings such as `-Wall -Wextra -Wpedantic` for Clang. Register a small C executable with CTest early. Confirm discovery and failure propagation with an intentional local fault. Keep checks active in release test builds. Add CI when the first repeatable test lands. Record compiler, CMake, dependencies, configuration and seed. Rebuild from a fresh directory. A repeatable recipe alone cannot establish byte identity.
+2. **Boundaries and memory.** Test pure functions, then input-to-action integration and a headless scenario. Exercise failure cleanup, invalid sizes and bounds under AddressSanitizer and UndefinedBehaviorSanitizer where supported. Run ThreadSanitizer separately if introducing threads. Investigate warnings and traces. Absence of a report covers only exercised paths.
+3. **Properties and replay.** Generate bounded inputs from recorded seeds. Try translating camera and cursor by opposite integer deltas while both samples remain valid. Selection must stay constant. For simulation log initial state, tick-indexed commands, seed and rule version. Compare canonical fields after each tick under different rendering cadences. Exclude pointers, padding and presentation. Define the supported determinism scope before promising cross-platform equality.
+4. **Failure and regression.** Minimize the first divergent trace, add a failing test, fix it and confirm both the regression and the main loop. Check save fixtures, inventory conservation, one-time rewards, legal occupancy, graph reachability and away-time equivalence at their respective milestones.
+5. **Performance and acceptance.** Establish budgets from player needs. Warm up optimized builds on fixed hardware, repeat representative and stress runs, compare outputs and report median, tail time, memory and variability. Separate CPU, GPU and waiting. A faster wrong result fails.
 
-The prior planning assumption was ten hours per week, including independent implementation and study. These cumulative ranges are speculative and depend heavily on art, narrative, tools and playtesting. They are not deadlines.
+Report compilation, passing checks, observed gameplay, coverage and missing cases, measured performance and architectural review independently. Include commands, environment, outcome and remaining uncertainty. A green test suite with no coverage of the failure mode leaves the claim open.
 
-| Milestone | Cumulative hours |
-|---|---:|
-| Camera and tile map | 25–50 |
-| Character movement and collision | 50–100 |
-| Animated environment | 100–180 |
-| Farming | 150–300 |
-| Economy and persistence | 250–450 |
-| Village and residents | 400–750 |
-| Technology trees | 500–900 |
-| Electricity and automation | 700–1,200 |
-| First complete planet | 1,000–2,000 |
-| Portal travel | 1,300–2,500 |
-| Polished two-planet game | 2,000–4,000+ |
+## Technical exercises
 
----
+The original 79 chapter numbers are stable references, grouped here by the first substantial use of each technique. The [roadmap](ROADMAP.md) supplies dependencies and play criteria. Use a row when its question arises. Rows marked optional are investigations outside the required product path. Earlier prototypes may need only a constant or a single flag. Each A row calls for one personal implementation or experiment. For B, design and review the described work. Use the C defaults above throughout.
+
+### 1 · The Meadow
+
+Use the migration to test what the platform should own. See [M0–M9](#sdl3-migration), then G6. A good transfer problem combines a negative camera, rectangular tiles and a high-density display in a single trace.
+
+| Chapter and category | Representative exercise | Evidence to graduate |
+|---|---|---|
+| 1 · B · Pixels and raster displays | Trace one frame from RGBA clear through tile fills, outline and presentation. | Explain an invisible highlight drawn in the wrong order and locate the last valid pixel. |
+| 2 · A · Coordinate systems | Derive forward and inverse affine transforms including a positive zoom. Compose translation and scaling in both orders. | Predict which world point stays under the mouse, then expose an early-rounding error. |
+| 3 · B · Cameras | Separate follow, clamping and optional smoothing from free pan. Reuse Q23–Q28 when following a player. | Predict a world wider but shorter than the view. Reject a clamp with inverted bounds. |
+| 4 · A · Visibility and clipping | Intersect half-open intervals. Compare visible ranges to a brute-force rectangle scan. | Find a building crossing the viewport with all corners outside. Explain clipping versus culling. |
+| 5 · A · Grid coordinates | Use G1–G5 evidence. Transfer the checked conversion to a rectangular grid. | Distinguish integer division, float conversion, floor and rounding on negative inputs. |
+| 6 · A · Arrays and memory | At G6 derive addresses and bytes. In a small allocation lab validate dimensions and multiplication before allocation, borrow a row, then release once. | Sketch stack and heap lifetimes, find a dangling alias and handle allocation failure without leaking. |
+| 7 · A · Terrain representation | Implement the grass transition and distinguish terrain, occupancy and per-type metadata. | Show how a tree can block walking on grass without destroying the soil, and how a rejected action preserves it. |
+| 8 · B · Mouse interaction | Specify hover versus press versus drag. Delegate highlighting and click routing. | Show one press cannot change two tiles while panning or act through a menu. |
+| 10 · B · Organizing a C application | Design a minimal C boundary using headers, translation units, internal linkage and narrow inputs. Delegate CMake edits. | [Trace a harvest through the linker](FarPastures-Jumping-Off-Points.md#trace-a-harvest-through-the-linker) and show the headless target needs no platform handle. |
+| 12 · A · Vectors | Use M6 to derive displacement and a unit vector from length. Compare zero, axial and diagonal motion. | Spot division by zero or a second speed multiplier in an unfamiliar implementation. |
+| 77 · A · Testing | Build an independent picker oracle and write a regression for a deliberately broken edge in a fixture. | Demonstrate failure before repair and name a plausible bug the test still misses. |
+
+**Depth lab.** Predict the stride in bytes for row and column scans. Compare a small map and one exceeding cache capacity with the same checksum. Trace loads through cache lines, pages and the translation lookaside buffer. Inspect optimized assembly for a removed loop or vectorized reduction. Explain a surprising result before recommending a layout. Revisit with real crop workloads in chapter 73.
+
+### 2 · The First Harvest
+
+First exercise a plot with explicit day advancement. Add movement and a pond, then join the plot to the early expedition. Choose a tick size and rules for simultaneous watering, growth and harvest. A daily crop event need not run at movement frequency. Start with one unlock flag, a device rule and two tiny in-memory maps. Chapter 60 becomes a full design problem only when travel persists.
+
+| Chapter and category | Representative exercise | Evidence to graduate |
+|---|---|---|
+| 9 · A · The game loop | Implement a fixed-step accumulator with retained remainder. Compare explicit input sampling, simulation steps and interpolation. | Trace successive 16 ms frames at a 10 ms tick. Explain pause, a long stall and the cost of capping catch-up. |
+| 11 · A · Game state | Define authoritative plot state, ordered commands and a pure update independent of drawing. | Replay the same actions with different render rates and find the first divergent tick after injecting a clock read. |
+| 13 · B · Character movement | Specify player speed, facing, camera follow and which controls belong to free pan. | Check equal-duration paths and explain a camera jump at the map edge. |
+| 14 · A · Geometric collision detection | Derive positive-area AABB overlap, contact normals and minimum separation on one axis. | Classify touching, penetrating, corner and initially overlapping boxes. Explain how contact policy changes sliding. |
+| 15 · A · Tile-based collision | Implement candidate tile selection and axis resolution for a pond. | Construct a high-speed tunneling case. Compare bounded substeps with a swept test and predict corner behavior. |
+| 16 · B · Textures and sprites | Describe texture ownership, atlas rectangles, alpha and filtering. Integrate one original frame. | Identify a seam while panning and verify cleanup after load failure. |
+| 17 · B · Character animation | Define idle, walk and tool states with interruption rules. Delegate additional frames. | Interrupt watering and show that replaying animation cannot duplicate a simulation effect. |
+| 18 · B · Rendering layers | Specify ground, objects and canopy layers with contact-point ordering. | Walk in front of and behind a tree. Resolve ties deterministically. |
+| 19 · B · Interaction systems | Decide reach, facing, priority and UI focus for competing targets. | Reject a remote tool action and ensure talking to the botanist cannot also till. |
+| 22 · B · Soil representation | Specify independent moisture, ground and irrigation state. | Compare adjacent plots and show a dry neighbor remains unchanged. |
+| 23 · A · Crop representation | Separate a crop definition from one plant's age, stage and yield. Implement a small finite-state machine. | Draw legal transitions from memory and catch a repeated harvest or impossible stage. |
+| 24 · B · Agricultural tools | Define hoe, seed and watering contracts before delegating tool adapters. | Reject invalid targets without spending seed or changing resources. |
+| 25 · A · Crop growth simulation | Implement one watered-day growth rule and a harvest transition. Keep a simple reference trace. | Predict a missed day, a blocked harvest and a repeat attempt. Explain when elapsed days alone are insufficient. |
+| 26 · A · Game time | Implement rollover with integer ticks and a single daily event. Define ordering at midnight. | Compare sleeping across midnight with stepping through it and locate a duplicate event. |
+
+**Depth lab.** Compare constant velocity with a changing velocity under explicit and semi-implicit Euler updates in a small motion experiment. Halve the timestep, measure error against constant-acceleration motion and bound distance traveled per step relative to a tile. Decide whether the game needs either extra complexity.
+
+### 3 · The Homestead
+
+Define ownership of items and the transaction boundary before selling or saving. Compare a readable versioned format with a compact binary one on validation, size and migration cost. Keep stable identifiers independent of addresses. A whole-world rewrite is unnecessary to study a one-plot save.
+
+| Chapter and category | Representative exercise | Evidence to graduate |
+|---|---|---|
+| 20 · B · Items and inventories | Specify item definitions, stacks, tool instances, durability and full-capacity behavior. | Reconcile every item across a partial transfer and cancellation. |
+| 21 · B · Inventory interface | Delegate hotbar and chest views against the transaction API. | Close a chest during a drag and prove that no stack disappears or duplicates. |
+| 27 · B · Seasons | Use a short test calendar for optional seasons, daylight and greenhouse exceptions. | Predict indoor and outdoor outcomes on the last day of a season. |
+| 28 · B · Weather simulation | Specify optional seeded weather and rain's interaction with irrigation. | Replay a forecast after reload and verify that rain cannot double growth. |
+| 29 · B · Currency and commerce | Design an atomic purchase using integer prices, affordability and capacity checks. | Test exact funds, overflow and full storage. Failure preserves both balances. |
+| 30 · B · Agricultural economics | Compare two crops over the same land, labor and season budget. | Find a case where larger gross revenue leaves less money for the next planting. |
+| 31 · B · Crafting | Describe a recipe with prerequisites, consumed inputs, duration and blocked outputs. | Trace cancellation and demonstrate each ingredient is consumed at most once. |
+| 32 · B · Building placement | Specify occupancy, rotation, entrances and cost of a multi-cell structure. | Reject an overhanging final column without charging or partially placing it. |
+| 33 · B · Domestic customization | Optional furnishing exercise. Decide when paths and furniture can share a cell. | Reject a layout that traps the player or blocks the only exit. |
+| 34 · A · Serialization | Hand-encode one record, write its reader and migrate a v1 fixture to v2. Define field widths or text syntax, byte order, lengths, defaults and unknown versions. | Diagnose padding, stale pointers and invalid lengths. Compare the next harvest after migration with the expected one. |
+| 35 · B · Save and load systems | Own the save policy. Delegate file operations, temporary writes, validation, slots and recovery. | Interrupt a write, truncate a file and reject a future version. Recover the last good farm without partial mutation. |
+
+**Depth lab.** Trace process memory, buffered I/O, filesystem metadata and storage through a crash. Compare an interrupted process with a power failure. State precisely what a successful write, replacement and synchronization can establish on the supported platform. Inject failures at each boundary before promising durability.
+
+### 4 · The Laboratory
+
+Use the first two converging discoveries to justify a graph. Compare a direct check per unlock with a maintained index. Acyclic prerequisites alone cannot show a required sample is physically obtainable.
+
+| Chapter and category | Representative exercise | Evidence to graduate |
+|---|---|---|
+| 37 · A · Graph theory | Represent dependencies with adjacency lists and a small matrix. Derive time and space in vertices V and edges E. | Explain why a sparse list traversal costs O(V + E) and when the matrix costs O(V²). |
+| 43 · A · Technology as a graph | Implement topological ordering or DFS cycle detection, including a disconnected component. | Detect a self-loop, missing dependency and hidden cycle. Exhibit an acyclic but unreachable unlock. |
+| 44 · B · Research progression | Specify evidence, experimental controls and a one-time reward that alters cultivation. | Compare two plots differing only by treatment. Reject duplicate submissions after reload. |
+| 45 · B · Technology tree interface | Delegate a journal view showing requirements and evidence. Add a graph view only when useful. | Trace each displayed blocker to the rule that enforces it. |
+| 55 · A · Ecological simulation | Optional ecology lab. Implement a bounded pollination or soil recovery model and vary the timestep. | Compare paired runs, spot an unstable population and explain a confounding variable. |
+
+**Decision.** Keep one flag while there is one invention. Move to data-driven nodes only when the experiment reveals branching or a content validation problem. Ask what evidence would distinguish an effect of irrigation from a change in weather.
+
+### 5 · The Automated Farm
+
+Specify the order of generation, allocation, machine actions and delivery. Track units at each boundary. A 60 W pump operating for 30 minutes consumes 30 Wh before losses. Compare recomputing a small network on edits with maintaining incremental connectivity. Deletion changes the tradeoff.
+
+| Chapter and category | Representative exercise | Evidence to graduate |
+|---|---|---|
+| 46 · A · Electrical networks | Implement connected components on a solar panel, battery and pump network. Compare BFS with union-find. | Predict a split after removing one edge and explain why simple unions cannot undo the join. |
+| 47 · A · Energy simulation | Write one energy balance step with capacity, shortages, curtailment and explicit priority. | Reconcile opening energy plus generation with consumption, losses, spill and closing energy through a night. |
+| 48 · B · Automated agriculture | Specify sensor thresholds, coverage and recovery for irrigation and processing. | Test saturated soil, overlapping pumps and loss of power midway through a cycle. |
+| 49 · B · Agricultural robots | Describe a hauler's task states, charging, cargo and cancellation. | Block the route and recover cargo without issuing a second copy. |
+| 50 · A · Task scheduling | Implement a queue with stable priorities and reservation release. Model a second robot in a fixture. | Produce a starvation or deadlock trace, then justify a fairness policy and its cost. |
+| 51 · A · Programmable automation | Optional programming languages lab. Parse and evaluate a bounded sensor condition. | Reject malformed or over-budget rules and resolve conflicting commands predictably. |
+
+**Depth lab.** Build a small event heap and compare O(log n) insertion and removal with a linear scan for a handful of tasks. Measure before adopting it. Explain when batching events with the same timestamp changes the result.
+
+### 6 · The Second Planet
+
+Separate player, planet and plot state. Decide what travels, what stays behind and how failure rolls back a transfer. Start with authored regions. Treat procedural generation as a proposed answer to a content problem. Exercise its algorithms on a small optional map.
+
+| Chapter and category | Representative exercise | Evidence to graduate |
+|---|---|---|
+| 52 · B · Fishing | Optional fishing study. Specify timing and weighted regional catch tables. | Compare observed frequencies to expectations over many trials and flag impossible catches. |
+| 53 · B · Livestock | Optional livestock study. Define feed, shelter and daily care rules. | Predict a skipped day and ensure reloading cannot grant extra produce. |
+| 54 · B · Natural resources | Define a renewable grove and a finite mineral or sample source. | Check depletion, recovery and continued access to a required sample. |
+| 56 · A · Randomness | Partition random streams by purpose. Implement a seeded sampling experiment and record the generator version. | Explain bias in a weighted choice and show cosmetic draws cannot move terrain. |
+| 57 · B · Terrain generation | Delegate optional height and moisture fields. Compare interpolation, octaves and cellular rules. | Vary one parameter and predict a change in feature scale. Check boundaries between regions. |
+| 58 · B · World generation | Specify generated surroundings and protected authored landmarks. | Reject a generated obstacle covering an arrival site. Preserve earlier saves when generation changes. |
+| 59 · A · Generation validation | Implement flood fill from a landing zone. Bound retries and specify a deterministic fallback. | Produce a seed with an isolated gate and distinguish reachability from mere presence. |
+| 60 · A · Representing multiple worlds | Implement two tiny independent worlds keyed by stable IDs and a transferable player record. | Mutate the same coordinate on both, unload one and detect a stale cross-world reference. |
+| 62 · B · Planetary progression | Specify local and shared progression with the five design levels as a guide. | Prove a reachable route to activation without mandatory romance, automation or a deadline. |
+| 63 · B · Portal activation | Design one-time activation, calibration, component and energy checks. | Fail one requirement, retry, then repeat activation without paying twice. |
+| 64 · B · Interplanetary travel | Delegate travel using validated arrival, a return route and recovery on failure. | Block a landing, fail a load and save on arrival. Count exactly one player and one inventory. |
+| 65 · B · Planetary specialization | Compare output under a common land, transport and energy budget. | Identify when importing a Pelagian crop beats growing it on Verdantia. |
+| 66 · B · Interplanetary trade | Optional shipment. Specify in-transit ownership, capacity and retry behavior. | Reload during delivery and verify conservation across origin, shipment and destination. |
+| 67 · B · Interplanetary agriculture | Specify a native crop, an imported sample and greenhouse adaptation. | Demonstrate the different result in each climate and a reason to return home. |
+
+**Depth lab.** For a shipment that can be retried, draw event order and distinguish a repeated request from a second sale. Investigate idempotent receivers and causal ordering if the analogy helps. The game remains a local simulation.
+
+### 7 · The Living Universe
+
+Specify away-time semantics per subsystem before optimizing. Compare pause, exact ticks, event jumps and closed-form aggregation. Growth may aggregate until storage fills or a pump runs dry. Step to the next discontinuity and compare to a slow reference. Match the agreed semantics even where they deliberately differ from active play.
+
+| Chapter and category | Representative exercise | Evidence to graduate |
+|---|---|---|
+| 61 · A · Inactive-world simulation | Implement one catch-up rule on a week-long trace with a known interruption. | Compare canonical end state and first difference against daily stepping. Explain simultaneous events. |
+| 72 · A · Profiling | Profile idle frames, a busy farm and a world transition. Separate CPU time, elapsed time, stalls and tail latency. | Identify a bottleneck from measurements and design a test that could overturn the diagnosis. |
+| 73 · A · Memory optimization | Compare arrays of structs and separate fields with equal work. Measure padding, locality, allocation churn and memory footprint. | Explain an observed difference using cache behavior or compiler output. Justify or reject a pool or arena. |
+| 74 · A · Simulation optimization | Implement one spatial bucket index for nearby crops or entities and retain a linear oracle. | Compare sparse and crowded regions, object moves and stale entries. Include maintenance cost and worst-case clustering. |
+| 75 · B · Rendering optimization | Delegate a measured rendering experiment with atlases, batching, render targets or culling. | Distinguish submissions from GPU work. Verify visual equivalence and compare timings as visible area changes. |
+| 76 · A · Parallelism | In an isolated lab, partition a read-only snapshot, collect private results and merge in stable order. Compare with a lock-protected queue. | Identify a race and a lock-order hazard, explain synchronization and false sharing, compare serial output and overhead. Ship threads only with evidence. |
+
+**Depth lab.** Bound theoretical speedup from the measured serial fraction, then include scheduling, memory bandwidth and synchronization. Compare with simply skipping inactive work. Keep SDL rendering on the main thread. A negative speedup is a useful result.
+
+### 8 · The Settlement
+
+Build on the botanist from the early expedition. Compare a short schedule table with an event queue. Choose stable identity and decide how dialogue, relationships and market changes persist. Take navigation earlier if the hauler needs it.
+
+| Chapter and category | Representative exercise | Evidence to graduate |
+|---|---|---|
+| 36 · A · Entity management | Implement a small slot table with a generation counter. Compare growing arrays, pools and deferred deletion. | Reuse a slot and reject an old handle. Explain invalidation on reallocation and generation wraparound. |
+| 38 · A · Pathfinding | Implement BFS on walkable tiles. Compare Dijkstra and A* on weighted roads, priority queues and admissible heuristics. | Reconstruct a route, show when fewer steps cost more and handle unreachable or newly blocked destinations. |
+| 39 · B · NPC schedules | Specify a botanist's daily schedule with weather and interruptions. | Trace a missed appointment and a blocked route across midnight. |
+| 40 · B · Dialogue systems | Define branching dialogue, flags, string lifetimes and text layout. Delegate repeated content. | Revisit a completed branch and test long text without invalidating state. |
+| 41 · B · Relationships | Tie trust and preferences to shared activity and one economic response. | Show a meaningful change after reload while preserving a path independent of romance. |
+| 42 · B · Quests and community projects | Specify a community project with predicates, state transitions and rewards. | Replay completion evidence twice and observe only one reward and one market change. |
+
+**Decision.** A resident should change a choice on the farm. Test a single shared project before expanding the cast. Compare explicit predicates with subscriptions when new events affect multiple systems.
+
+### 9 · Release
+
+Begin basic feedback, accessibility, profiling and clean builds in earlier slices. Here integrate them and test a full journey. Choose minimum supported hardware, input paths, save policy and performance budget before declaring success.
+
+| Chapter and category | Representative exercise | Evidence to graduate |
+|---|---|---|
+| 68 · B · Environmental animation | Delegate ambient motion such as wind, rain and machinery tied to observable conditions. | Disable effects and verify the same weather and harvest trace. |
+| 69 · B · Lighting | Compare tint, light maps and optional shaders. Study alpha blending and attenuation on one greenhouse. | Check legibility at dawn, noon and night. Justify any rendering backend change with a demonstrated limitation. |
+| 70 · B · Audio | Specify location ambience, repeated tool sounds, volume controls and resource lifetime. | Move indoors during rain, mute audio and check for lost gameplay cues or accumulating sounds. |
+| 71 · B · User interface | Define focus, settings, readable layouts, keyboard navigation and redundant cues. | Complete a farm action without relying on color or sound alone. Check focus after closing a menu. |
+| 78 · B · Game balancing | Observe first harvest and return travel. Compare manual versus automated farms, waiting, inflation and progression locks. | Find a forced strategy or dead end, change one parameter and repeat with another player. |
+| 79 · B · Distribution | Choose supported builds, asset paths, licenses, upgrade policy and rollback. Delegate packaging and CI scripts. | Install cleanly, load an older save, finish the loop and recover from a missing asset. Document remaining risks. |
+
+**Final recall.** Reconstruct the path from an input event to a saved, irrigated plot on another planet. Identify lifetimes, invariants, time units and failure recovery. Review an unfamiliar change to that path before reading the agent's explanation. Explain one decision you would now reverse and the evidence that changed your mind.
 
 ## Appendix A — Review I
 
-Use numbered parts in order. Positions use signed integer coordinates. Assume an upper-left origin, positive X right, positive Y down, no zoom or rotation, one pixel per world unit, and point objects unless stated otherwise. Camera position gives the world location of the upper-left screen pixel. Use integer division in C. Screen dimensions are positive. For code use these independent types.
+Use individual parts for retrieval or diagnosis. Skip solved material. Positions use signed integer coordinates. Assume an upper-left origin, positive X right, positive Y down, no zoom or rotation, one pixel per world unit, and point objects unless stated otherwise. Camera position gives the world location of the upper-left screen pixel. Use integer division in C. Screen dimensions are positive. For code use these independent types.
 
 ```c
 #include <stdbool.h>
@@ -1104,7 +595,7 @@ Building top left (−50,100) in screen space, size 100 × 100, screen 800 × 60
 
 ## Appendix B — Phase II, Chapter 5 • From array indices to a farm
 
-Use one prompt at a time. Let the learner derive each operation and write the C. Begin with a 10 × 10 farm, 32 × 32 tiles, no gaps, upper-left anchors, positive X right and Y down. The grid starts at world (0,0), camera (0,0), one world unit per pixel.
+G1–G5 are retrieval material. The 2D array below illustrates one design and leaves G6 open. For the original exercises assume a 10 × 10 farm, 32 × 32 tiles, no gaps, upper-left anchors, positive X right and Y down. The grid starts at world (0,0), camera (0,0), one world unit per pixel.
 
 ```c
 #define MAP_WIDTH 10
@@ -1142,7 +633,7 @@ Tile map[MAP_HEIGHT][MAP_WIDTH];
 ### G3 • Draw the field
 1. Derive loop bounds and row/column order for a rectangular map. Test 5 columns × 3 rows.
 2. With an 800 × 600 window, predict where the small map appears for a fixed camera at zero and for a centered camera.
-3. Build a minimal C17 raylib window in small steps. Draw two colors, verify the last row and column, then expand to 100 × 100. Keep graphics calls separate from coordinate conversions.
+3. Historical raylib exercise, already covered. For transfer use the SDL3 port. Draw two colors, verify the last row and column, then expand to 100 × 100. Keep graphics calls separate from coordinate conversions.
 
 ### G4 • Visible tiles
 1. Which columns intersect a view starting at world X 17 and spanning 80 pixels? Use 32-pixel tiles.
@@ -1155,14 +646,9 @@ Tile map[MAP_HEIGHT][MAP_WIDTH];
 3. Highlight the selected tile only when inside the map. Test the last pixel of each edge.
 
 ### G6 • First gameplay action
-1. Which terrain transitions should the hoe permit? Specify behavior for water, grass and already tilled soil.
-2. Implement one click that changes one valid tile. Preserve all other cells.
-3. Verify with a stationary camera, a moved camera, and an outside click. Record results and unresolved issues in the session checkpoint.
 
-## Session checkpoint template
+**G6 design.** For the live 100 × 100 farm, which layout would you choose for the first tillable map, and why? Compare a 2D array, a flat array and separate property arrays. Then use G6.1–G6.3 below.
 
-- Next question or task ID and prompt —
-- Demonstrated concepts —
-- Pending misconceptions or skipped parts —
-- Most recent verified build or visual test —
-- Next small implementation task —
+1. **G6.1 · Specify.** Which terrain transitions should the hoe permit? Specify behavior for water, grass and already tilled soil.
+2. **G6.2 · Implement.** Make one click change one valid tile. Preserve all other cells.
+3. **G6.3 · Verify.** Test with a stationary camera, a moved camera and an outside click. Record results and unresolved issues in the session checkpoint.
