@@ -1,2 +1,2 @@
 brew "cmake"
-brew "raylib"
+brew "sdl3"

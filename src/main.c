@@ -1,126 +1,317 @@
-#include <raylib.h>
-#include <raymath.h>
-#include <math.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+
+#include "camera/camera_movement.h"
+#include "camera/camera_timing.h"
+#include "meadow_view.h"
+#include "world/farming.h"
+
+enum { SCREEN_WIDTH = 800, SCREEN_HEIGHT = 600, FIELD_HEIGHT = SCREEN_HEIGHT - 56 };
+
+typedef enum { HOE, CARROT_SEEDS, WATERING_CAN } Tool;
 
 typedef struct {
-    int first;
-    int end;  // Exclusive
-} TileRange;
+    Tool selected;
+    unsigned int day;
+    unsigned int carrots;
+} FarmStatus;
 
-typedef struct {
-    int column;
-    int row;
-} TilePosition;
-
-typedef struct {
-    float x;
-    float y;
-    float speed;
-} CameraState;
-
-static TileRange visible_tiles(int camera, int screen_size, int tile_size, int tile_count)
+static bool window_to_screen(SDL_Renderer *renderer, float window_x, float window_y, SDL_Point *screen)
 {
-    const int map_size = tile_count * tile_size;
-    const int first_pixel = camera < 0 ? 0 : camera;
-    int end_pixel = camera + screen_size;
-    if (end_pixel > map_size) {
-        end_pixel = map_size;
-    }
-    if (first_pixel >= end_pixel) {
-        return (TileRange){0, 0};
-    }
-
-    // Use the last visible pixel so a view ending on a tile edge stops there.
-    return (TileRange){
-        .first = first_pixel / tile_size,
-        .end = (end_pixel - 1) / tile_size + 1
-    };
-}
-
-static bool screen_to_tile(int mouse_x, int mouse_y, int camera_x, int camera_y, int tile_width, int tile_height, int map_width, int map_height, TilePosition *result)
-{
-    const int world_x = mouse_x + camera_x;
-    const int world_y = mouse_y + camera_y;
-
-    if (world_x < 0 || world_y < 0 || world_x >= map_width * tile_width || world_y >= map_height * tile_height) {
+    float x, y;
+    if (!SDL_RenderCoordinatesFromWindow(renderer, window_x, window_y, &x, &y)) {
+        SDL_Log("Mouse coordinate conversion failed: %s", SDL_GetError());
         return false;
     }
-    int column = world_x / tile_width;
-    result->column = column;
 
-    int row = world_y / tile_height;
-    result->row = row;
-
+    // Exclude the toolbar and reject margins before truncating to integer pixels.
+    if (!(x >= 0 && x < SCREEN_WIDTH && y >= 0 && y < FIELD_HEIGHT)) {
+        return false;
+    }
+    *screen = (SDL_Point){ (int)x, (int)y };
     return true;
 }
 
-static void update_camera(CameraState *camera, Vector2 direction, float delta_time)
+static void handle_farm_event(SDL_Renderer *renderer, const SDL_Event *event,
+                              const CameraState *camera, Tile *map, FarmStatus *status)
 {
-    const float horizontal_displacement = direction.x * camera->speed * delta_time;
-    const float vertical_displacement   = direction.y * camera->speed * delta_time;
-    camera->x += horizontal_displacement;
-    camera->y += vertical_displacement;
+    if (event->type == SDL_EVENT_KEY_DOWN && !event->key.repeat) {
+        switch (event->key.scancode) {
+        case SDL_SCANCODE_1: status->selected = HOE; break;
+        case SDL_SCANCODE_2: status->selected = CARROT_SEEDS; break;
+        case SDL_SCANCODE_3: status->selected = WATERING_CAN; break;
+        case SDL_SCANCODE_SPACE:
+            advance_field_day(map, MAP_WIDTH * MAP_HEIGHT);
+            status->day++;
+            break;
+        default: break;
+        }
+        return;
+    }
+    if (event->type != SDL_EVENT_MOUSE_BUTTON_DOWN ||
+        (event->button.button != SDL_BUTTON_LEFT && event->button.button != SDL_BUTTON_RIGHT)) {
+        return;
+    }
+    SDL_Point press;
+    if (!window_to_screen(renderer, event->button.x, event->button.y, &press)) {
+        return;
+    }
+    // Pick against the displayed camera before this frame's movement.
+    const MeadowView clicked = meadow_view(camera->x, camera->y, true, press.x, press.y);
+    if (!clicked.has_selection) {
+        return;
+    }
+    Tile *tile = &map[tile_index(clicked.selected, MAP_WIDTH)];
+    if (event->button.button == SDL_BUTTON_LEFT) {
+        switch (status->selected) {
+        case HOE: till_tile(map, MAP_WIDTH, MAP_HEIGHT, clicked.selected); break;
+        case CARROT_SEEDS: plant_carrot(tile); break;
+        case WATERING_CAN: water_tile(tile); break;
+        }
+    } else if (harvest_carrot(tile)) {
+        status->carrots++;
+    }
 }
 
-int main(void)
+static SDL_Color terrain_color(Tile tile, int row, int column)
 {
-    const int SCREEN_WIDTH = 800;
-    const int SCREEN_HEIGHT = 600;
-    const int MAP_WIDTH = 100;
-    const int MAP_HEIGHT = 100;
-    const int TILE_WIDTH = 32;
-    const int TILE_HEIGHT = 32;
-
-    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "The Far Pastures");
-    if (!IsWindowReady()) {
-        return 1;
+    switch (tile.terrain) {
+    case GRASS:
+        return (row + column) % 2 == 0 ? (SDL_Color){0, 228, 48, 255}
+                                       : (SDL_Color){0, 117, 44, 255};
+    case WATER:
+        return (SDL_Color){45, 120, 185, 255};
+    case TILLED_SOIL:
+        return tile.watered ? (SDL_Color){85, 58, 49, 255} : (SDL_Color){141, 85, 47, 255};
     }
-    SetTargetFPS(60);
+    return (SDL_Color){255, 0, 255, 255};
+}
 
-    CameraState camera_state = {
-        .x     = 0.0f,
-        .y     = 0.0f,
-        .speed = 240.0f
-    };
+static bool fill(SDL_Renderer *renderer, SDL_FRect rect, SDL_Color color)
+{
+    return SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a) &&
+           SDL_RenderFillRect(renderer, &rect);
+}
 
-    while (!WindowShouldClose()) {
-        const float delta_time = GetFrameTime();
-        const Vector2 direction = {
-            .x = IsKeyDown(KEY_D) - IsKeyDown(KEY_A),
-            .y = IsKeyDown(KEY_S) - IsKeyDown(KEY_W)
-        };
-        const Vector2 normalized_direction = Vector2Normalize(direction);
-        update_camera(&camera_state, normalized_direction, delta_time);
-        const int camera_x = (int) roundf(camera_state.x);
-        const int camera_y = (int) roundf(camera_state.y);
+static bool draw_plot(SDL_Renderer *renderer, SDL_FRect bounds, Tile tile)
+{
+    const float x = bounds.x, y = bounds.y;
+    const SDL_Color furrow = {72, 43, 34, 255};
+    const SDL_Color leaf = {171, 222, 82, 255};
+    const SDL_Color dew = {121, 215, 255, 255};
+    for (int i = 0; i < 3; i++) {
+        if (!fill(renderer, (SDL_FRect){x+4, y+7+8*i, 24, 2}, furrow)) {
+            return false;
+        }
+    }
+    if (tile.watered &&
+        (!fill(renderer, (SDL_FRect){x+24, y+4, 2, 3}, dew) ||
+         !fill(renderer, (SDL_FRect){x+22, y+7, 6, 4}, dew))) {
+        return false;
+    }
+    if (tile.crop.species == CROP_NONE) {
+        return true;
+    }
+    if (tile.crop.growth_days < 2) {
+        return fill(renderer, (SDL_FRect){x+13, y+14, 6, 4}, (SDL_Color){255, 222, 154, 255});
+    }
+    const float top = tile.crop.growth_days < 4 ? y+12 : y+5;
+    if (!fill(renderer, (SDL_FRect){x+15, top+4, 3, y+19-top}, leaf) ||
+        !fill(renderer, (SDL_FRect){x+9, top+2, 7, 5}, leaf) ||
+        !fill(renderer, (SDL_FRect){x+17, top, 5, 6}, leaf)) {
+        return false;
+    }
+    if (!carrot_ready(tile.crop)) {
+        return true;
+    }
+    const SDL_Color root = {255, 145, 48, 255};
+    return fill(renderer, (SDL_FRect){x+10, y+14, 12, 6}, root) &&
+           fill(renderer, (SDL_FRect){x+12, y+20, 8, 4}, root) &&
+           fill(renderer, (SDL_FRect){x+14, y+24, 4, 4}, root);
+}
 
-        const TileRange columns = visible_tiles(camera_x, SCREEN_WIDTH, TILE_WIDTH, MAP_WIDTH);
-        const TileRange rows = visible_tiles(camera_y, SCREEN_HEIGHT, TILE_HEIGHT, MAP_HEIGHT);
+static bool draw_toolbar(SDL_Renderer *renderer, FarmStatus status, const Tile *hover)
+{
+    const float y = FIELD_HEIGHT;
+    const float info_x = 504;
+    const SDL_Color panel = {24, 43, 41, 255};
+    const SDL_Color accent = {255, 207, 117, 255};
+    if (!fill(renderer, (SDL_FRect){0, y, SCREEN_WIDTH, SCREEN_HEIGHT - FIELD_HEIGHT}, panel)) {
+        return false;
+    }
+    const char *labels[] = { "1  Hoe", "2  Carrot seeds", "3  Watering can" };
+    for (int i = 0; i < 3; i++) {
+        const float x = 12 + 148*i;
+        const bool active = status.selected == (Tool)i;
+        const SDL_Color text = active ? panel : accent;
+        if ((active && !fill(renderer, (SDL_FRect){x, y+6, 140, 22}, accent)) ||
+            !SDL_SetRenderDrawColor(renderer, text.r, text.g, text.b, text.a) ||
+            !SDL_RenderDebugText(renderer, x+10, y+13, labels[i])) {
+            return false;
+        }
+    }
+    if (!SDL_SetRenderDrawColor(renderer, 239, 245, 218, 255) ||
+        !SDL_RenderDebugTextFormat(renderer, info_x, y+13, "Day %u   Carrots %u", status.day, status.carrots) ||
+        !SDL_RenderDebugText(renderer, 16, y+37, "Left click: use   Right click: harvest   Space: next day")) {
+        return false;
+    }
+    if (hover == NULL || hover->terrain != TILLED_SOIL) {
+        return true;
+    }
+    const char *soil = hover->watered ? "Wet" : "Dry";
+    if (hover->crop.species == CROP_NONE) {
+        return SDL_RenderDebugTextFormat(renderer, info_x, y+37, "%s  |  Empty soil", soil);
+    }
+    if (carrot_ready(hover->crop)) {
+        return SDL_RenderDebugTextFormat(renderer, info_x, y+37, "%s  |  Carrot ready", soil);
+    }
+    return SDL_RenderDebugTextFormat(renderer, info_x, y+37, "%s  |  Carrot %d/%d growth days",
+                                     soil, hover->crop.growth_days, CARROT_MATURITY_DAYS);
+}
 
-        const int mouse_x = GetMouseX();
-        const int mouse_y = GetMouseY();
-        TilePosition selected;
-        bool has_selection;
-        has_selection = screen_to_tile(mouse_x, mouse_y, camera_x, camera_y, TILE_WIDTH, TILE_HEIGHT, MAP_WIDTH, MAP_HEIGHT, &selected);
+static bool draw_meadow(SDL_Renderer *renderer, MeadowView view, const Tile *map, FarmStatus status)
+{
+    const TileRange columns = visible_tiles(view.camera_x, SCREEN_WIDTH, TILE_WIDTH, MAP_WIDTH);
+    const TileRange rows = visible_tiles(view.camera_y, FIELD_HEIGHT, TILE_HEIGHT, MAP_HEIGHT);
 
-        BeginDrawing();
-        ClearBackground(DARKGRAY);
+    if (!SDL_SetRenderDrawColor(renderer, 80, 80, 80, 255) || !SDL_RenderClear(renderer)) {
+        return false;
+    }
 
-        for (int row = rows.first; row < rows.end; row++) {
-            for (int column = columns.first; column < columns.end; column++) {
-                const int x = column * TILE_WIDTH - camera_x;
-                const int y = row * TILE_HEIGHT - camera_y;
-                const Color color = (row + column) % 2 == 0 ? GREEN : DARKGREEN;
-                DrawRectangle(x, y, TILE_WIDTH, TILE_HEIGHT, color);
-                if (has_selection && row == selected.row && column == selected.column) {
-                    DrawRectangleLines(x, y, TILE_WIDTH, TILE_HEIGHT, ORANGE);
+    for (int row = rows.first; row < rows.end; row++) {
+        for (int column = columns.first; column < columns.end; column++) {
+            const SDL_FRect bounds = {
+                .x = (float)(column * TILE_WIDTH - view.camera_x),
+                .y = (float)(row * TILE_HEIGHT - view.camera_y),
+                .w = TILE_WIDTH,
+                .h = TILE_HEIGHT
+            };
+            const TilePosition position = { .column = column, .row = row };
+            const Tile tile = map[tile_index(position, MAP_WIDTH)];
+            if (!fill(renderer, bounds, terrain_color(tile, row, column)) ||
+                (tile.terrain == TILLED_SOIL && !draw_plot(renderer, bounds, tile))) {
+                return false;
+            }
+            if (view.has_selection && row == view.selected.row && column == view.selected.column) {
+                if (!SDL_SetRenderDrawColor(renderer, 255, 161, 0, 255) ||
+                    !SDL_RenderRect(renderer, &bounds)) {
+                    return false;
                 }
             }
         }
+    }
+    const Tile *hover = view.has_selection ? &map[tile_index(view.selected, MAP_WIDTH)] : NULL;
+    return draw_toolbar(renderer, status, hover) && SDL_RenderPresent(renderer);
+}
 
-        EndDrawing();
+int main(int argc, char *argv[])
+{
+    (void)argc;
+    (void)argv;
+
+    /** Initialization code with jump cleanup if failure **/
+    int exit_code = 1;
+    SDL_Window *window = NULL;
+    SDL_Renderer *renderer = NULL;
+
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        SDL_Log("SDL_Init failed: %s", SDL_GetError());
+        goto cleanup;
     }
 
-    CloseWindow();
-    return 0;
+    // Let SDL draw directly into Retina pixels while keeping the 800 x 600 layout.
+    window = SDL_CreateWindow("The Far Pastures", SCREEN_WIDTH, SCREEN_HEIGHT,
+                              SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    if (window == NULL) {
+        SDL_Log("SDL_CreateWindow failed: %s", SDL_GetError());
+        goto cleanup;
+    }
+
+    renderer = SDL_CreateRenderer(window, NULL);
+    if (renderer == NULL) {
+        SDL_Log("SDL_CreateRenderer failed: %s", SDL_GetError());
+        goto cleanup;
+    }
+    if (!SDL_SetRenderLogicalPresentation(renderer, SCREEN_WIDTH, SCREEN_HEIGHT,
+                                          SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
+        SDL_Log("SDL_SetRenderLogicalPresentation failed: %s", SDL_GetError());
+        goto cleanup;
+    }
+
+    const bool vsync_enabled = SDL_SetRenderVSync(renderer, 1);
+    if (!vsync_enabled) {
+        SDL_Log("VSync unavailable, using 60 FPS fallback: %s", SDL_GetError());
+    }
+
+    // GRASS is zero. Initialize the whole field once and keep it between frames.
+    Tile map[MAP_WIDTH * MAP_HEIGHT] = {0};
+    FarmStatus status = { .selected = HOE, .day = 1 };
+    CameraState camera = { .speed = 240.0f };
+    CameraClock camera_clock = {0};
+    bool running = true;
+    while (running) {
+        const Uint64 frame_start = vsync_enabled ? 0 : SDL_GetTicksNS();
+        SDL_Event event;
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_EVENT_QUIT ||
+                (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE)) {
+                running = false;
+                break;
+            }
+            if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST ||
+                event.type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
+                // Focus can leave and return within a single event batch.
+                camera_clock.has_baseline = false;
+            }
+            handle_farm_event(renderer, &event, &camera, map, &status);
+        }
+        if (!running) {
+            break;
+        }
+
+        const bool focused = SDL_GetKeyboardFocus() == window;
+        const float delta_time = camera_delta_seconds(&camera_clock, SDL_GetTicksNS(), focused);
+        int direction_x = 0;
+        int direction_y = 0;
+        if (focused) {
+            const bool *keys = SDL_GetKeyboardState(NULL);
+            direction_x = keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A];
+            direction_y = keys[SDL_SCANCODE_S] - keys[SDL_SCANCODE_W];
+        }
+        update_camera(&camera, (Vector2){ direction_x, direction_y }, delta_time);
+
+        SDL_Point hover = {0};
+        bool hovering = false;
+        if (SDL_GetMouseFocus() == window) {
+            float mouse_x, mouse_y;
+            SDL_GetMouseState(&mouse_x, &mouse_y);
+            hovering = window_to_screen(renderer, mouse_x, mouse_y, &hover);
+        }
+        const MeadowView view = meadow_view(camera.x, camera.y, hovering, hover.x, hover.y);
+        if (!draw_meadow(renderer, view, map, status)) {
+            SDL_Log("Drawing the meadow failed: %s", SDL_GetError());
+            goto cleanup;
+        }
+
+        // Let presentation pace the loop when synchronized to the display.
+        if (!vsync_enabled) {
+            const Uint64 frame_budget_ns = SDL_NS_PER_SECOND / 60;
+            const Uint64 frame_ns = SDL_GetTicksNS() - frame_start;
+            if (frame_ns < frame_budget_ns) {
+                SDL_DelayNS(frame_budget_ns - frame_ns);
+            }
+        }
+    }
+
+    exit_code = 0;
+
+cleanup:
+    if (renderer != NULL) {
+        SDL_DestroyRenderer(renderer);
+    }
+    if (window != NULL) {
+        SDL_DestroyWindow(window);
+    }
+    SDL_Quit();
+    return exit_code;
 }
