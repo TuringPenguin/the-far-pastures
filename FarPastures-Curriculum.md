@@ -2,29 +2,28 @@
 
 A curriculum in C17, computer graphics, systems design and AI-assisted engineering, organized around a pastoral science-fiction game.
 
-## Current checkpoint
+[Checkpoint and work queue](PROGRESS.md) · [Game design](ROADMAP.md#game-design-brief) · [Study guide](FarPastures-Jumping-Off-Points.md) · [Agent practice](#agent-practice) · [Verification](#verification-plan) · [Technical exercises](#technical-exercises)
 
-Resume from [PROGRESS.md](PROGRESS.md), the single live record of decisions and evidence. The SDL3 game is the default build. Use [M0–M9](#sdl3-migration) as a migration case study. [G6](#terrain-and-tilling) starts the terrain work. The camera review is available for transfer. No restart is needed.
+## Competency map
 
-[Product roadmap](ROADMAP.md) · [Operating modes](AGENTS.md) · [Study guide](FarPastures-Jumping-Off-Points.md) · [Agent practice](#agent-practice) · [Verification](#verification-plan) · [Technical exercises](#technical-exercises)
+Use the [learning levels](DEVELOPMENT.md#decide-how-much-to-learn) below as targets. Compare them with [demonstrated abilities](PROGRESS.md#current-evidence) when selecting an exercise.
 
-## How to learn and build
-
-Understand each important decision personally. Implement a representative example of each important technique. Automate further applications once their educational return falls. Give equal standing to technical competence, directing agents, finishing a playable game and independent judgment. A useful test of ownership is whether you can explain a decision, find where it lives, challenge a patch and recover when it fails.
-
-**Why change the sequence?** The old progression put research in chapter 43, automated agriculture in 48, travel in 64 and systematic testing in 77. That postponed the hardest product question of all. Does learning something on another planet make tomorrow's work in the orchard more interesting? Test that in the second slice. Keep the hard problems of persistent worlds and scheduling for when a player has something worth leaving behind.
-
-The old review earned its keep on inverse translation, visibility and grid boundaries. Repeating pixel arithmetic, opening a window by hand again or writing every tool variant offers little new evidence. Spending that time on a failing test, an ownership diagram or a counterexample to an agent's patch exposes different gaps. Retain one carefully chosen implementation even when an agent could produce it faster.
+| Target | Subjects | Possible evidence |
+|---|---|---|
+| L4 · Construct selected mechanisms | C lifetimes and pointers, data structures, algorithms, vectors, memory layout, simulation state and scheduling, concurrency fundamentals | Implement a representative case, predict a failure and adapt it to unfamiliar constraints |
+| L4 · Investigate independently | CPU and cache behavior, profiling, debugging, test and experiment design | Predict a measurement, challenge the benchmark and explain a surprising result |
+| L3 · Diagnose and modify | Collision, pathfinding, spatial queries, procedural generation, numerical behavior, rendering, persistence, inventory, production, entity organization, linking and operating systems | Trace an unfamiliar failure and make a bounded correction |
+| L0–L1 · Operate or specify | Platform libraries, UI, asset loading, animation utilities, packaging, build tooling and mechanical integration | Evaluate the result or state the interface, owner and failure signal |
 
 ### Graduation and responsibility
 
-| Category | Personal work | When to expand delegation |
-|---|---|---|
-| **A · Deep mastery** | Derive or explain the mechanism and implement a small example yourself. Prior evidence counts. A disposable experiment is enough when production would be premature. | Meet the relevant exercise's exit test unaided on a changed input or unfamiliar implementation. Keep the invariant and review responsibility. |
-| **B · Guided engineering and delegation** | Specify the player outcome, choose among designs, supply an expected result and inspect a failure path. Pair on one integration point if unfamiliar. | Explain why the design fits and catch the listed failure. Delegate extensions under the contract. |
-| **C · Aggressive automation** | Give the tool a narrow job, understand its effects and inspect its output. | Automate from the start. Retain the check below. Intervene on a failed check or a new policy decision. |
+The historical A/B/C labels describe how to practice a **selected** exercise. Graduation records evidence of competence. Delegation can come first, including on an A topic.
 
-Apply the category to a decision or technique. For example the save schema is A, slot management is B and generating fixtures is C. Use only the exit test relevant to the current work. Progress on the game can continue while an unfamiliar technique remains a study item. If a later bug exposes a gap, return to one focused example. At the next session retrieve a rule without notes and at the next feature apply it in a new context, such as picking bounds reused for a building footprint.
+| Category | Practice | Evidence |
+|---|---|---|
+| A · Deep mastery | Derive or explain the mechanism and implement a small example or experiment. | Apply it independently to the row's changed case. |
+| B · Guided engineering | Choose constraints, supply an expected result and review a failure path. | Explain the choice and catch a plausible defect. |
+| C · Automation | Use a conventional tool or agent and identify a failure signal. | The agent verifies the result and Aaron reviews at the agreed depth. |
 
 | Category C work | What to verify before accepting it |
 |---|---|
@@ -33,69 +32,9 @@ Apply the category to a decision or technique. For example the save schema is A,
 | Test and benchmark scaffolding, debug overlays, log collection | Check discovery count, detect a known fault, verify output equivalence and exclude instrumentation from performance samples. |
 | Content definitions, asset conversion and documentation maintenance | Spot-check an output against its source, verify rights, references, IDs and reproducibility. Reject invented controls or progress. |
 
-### Sustainable sessions
-
-In an ordinary **10-hour week**, start with about 3 hours of fundamentals and manual work, 2 of architecture, 3 of assisted delivery and 2 of testing, debugging and review. Borrow from integration for unfamiliar C lifetimes, or from study for playtesting near release. Measure actual effort on a few slices before forecasting. The earlier cumulative hour estimates are too uncertain to schedule content or predict agent savings.
-
-In **3–5 hours**, take one behavior. Spend 30 minutes defining it, 45 on a prediction or small manual example, 60 on the narrowest change and 45 on review and demonstration. Use extra time for a failure case or playtest. If interrupted, leave a reproducible case and next action. Skip optional breadth without accumulating a backlog of missed drills.
-
-At each substantial checkpoint record three separate observations in [PROGRESS.md](PROGRESS.md) when saving. **Knowledge** names an unaided result and a gap. **Automation** names a delegated task, an independent check and any intervention. **Product** states what a player can now do and which build or play evidence supports it. A maintenance session may leave a dimension unchanged. Avoid treating code volume, exercise counts or generated share as progress.
-
-## Game design brief
-
-The player starts with a small homestead in an agricultural research community. A day might include tending an orchard, repairing an irrigation pump, meeting a botanist and observing a distant planet through a village telescope. At the highest development level on each planet, the player can restore or build a permanent gateway. Each destination presents a distinct ecological problem. Existing homes and relationships persist.
-
-The proposed design favors player-directed days, gradual scientific discovery, optional automation and long-term investment in a community. There is no mandatory combat or deadline. Use original characters, maps, narrative, music and artwork. The title, planet names, equipment and technical choices are provisional.
-
-### Daily and long-term decisions
-
-- **Today** choose among cultivation, gathering, social visits, repairs and exploration. Sell goods or reserve them for a project.
-- **This season** improve the homestead, compare crop returns, learn local ecology and help residents finish shared facilities.
-- **This planet** develop science, adapt equipment to local conditions and restore gateway infrastructure. Travel is reversible.
-- **Across planets** bring knowledge home, exchange produce and establish specialized farms while earlier settlements remain accessible.
-
-### Locations and visual direction
-
-Place a farmhouse, orchard and workshop beside a village square. The cooperative handles produce and seed exchange. A botanical institute studies specimens. A library preserves local history. A geological survey station identifies minerals. A forest reserve supports foraging. The observatory and portal site connect scientific discovery to travel. Use solar roofs, moss on old machinery, illuminated greenhouses, small electric vehicles, wind turbines and distant planetary rings to establish a rural technological setting.
-
-### Planet progression
-
-| World | Landscape and community | Central problem | Research and equipment |
-|---|---|---|---|
-| Verdantia | Meadows, forests, rivers, engineers and naturalists | Establish a sustainable farm and restore the first gateway | Soil science, irrigation, composting, solar power, batteries, robotics and greenhouses |
-| Pelagia | Islands, reefs, fishing villages and marine laboratories | Limited soil and fresh water | Desalination, hydroponics, floating farms, aquaculture, tidal power and marine processing |
-| Solara | Canyons, deserts and groundwater survey stations | Water scarcity and extreme heat | Atmospheric water capture, precision irrigation, thermal storage, soil restoration and underground farms |
-| Borealis | Glaciers and geothermal valleys with isolated research outposts | Short growing seasons | Insulation, heating, artificial light, vertical farming and climate regulation |
-| Luminara | Luminous forests and research colonies | Unfamiliar ecological relationships | Alien horticulture, environmental adaptation, remote laboratories and advanced gateways |
-
-Develop Verdantia first. Aim for one connected story across Verdantia and Pelagia in the initial release. The other worlds are expansion candidates. Test portal travel with two tiny maps before investing in second-world content.
-
-### Technology trees
-
-Treat the following as proposed prerequisite graphs. Independent paths may converge. Each unlock should change a decision the player can make.
-
-| Discipline | Paths and dependencies | Practical evidence |
-|---|---|---|
-| Agriculture | Basic cultivation branches into soil science, irrigation and botany. Advanced cultivation, automatic watering and crop adaptation converge on greenhouse farming, then hydroponics and alien cultivation. | Compare plots, harvest crops, submit specimens and grow a crop outside its normal season. |
-| Mechanical engineering | Hand tools lead to mechanical tools and powered machinery. Harvesters lead to robots. Processing equipment leads to advanced manufacturing. Both support autonomous farms. | Repair a machine, build a motor and complete a supervised harvest. |
-| Energy | Electricity unlocks solar and wind generation. Storage and distribution support geothermal and tidal systems, then advanced storage. | Supply a pump through a period without generation. |
-| Planetary science | Astronomy branches into surveys and portal archaeology. Navigation and gateway engineering converge at calibration, followed by travel and interplanetary logistics. | Map a destination, manufacture components and restore a community gateway. |
-
-Use observations, samples, experiments, specialist relationships and community projects as research requirements. Ensure every mandatory prerequisite can be obtained before its own unlock. Keep core access independent of romance.
-
-### Development levels on each planet
-
-| Level | Theme | Completion evidence |
-|---|---|---|
-| 1 | Arrival | Establish shelter and a functioning plot. |
-| 2 | Adaptation | Demonstrate a cultivation technique suited to local conditions. |
-| 3 | Development | Construct and power local infrastructure. |
-| 4 | Mastery | Complete the planet's scientific and community projects. |
-| 5 | Portal activation | Supply components and energy, calibrate the destination and enable return travel. |
-
 ## Architecture and boundaries
 
-Target single-player desktop macOS with C17 and minimal CMake. Use SDL3 for platform services and initially `SDL_Renderer` for 2D. The 800 × 600 prototype has an orthogonal world, 32 × 32 pixel tiles, an unbounded panning camera and a bounded 100 × 100 map. Retain continuous positions and tile-based interactions. Plan for original sprites and simple collisions. Reconsider the renderer only if a measured constraint or required effect justifies it. Image, font and audio helper libraries are later choices.
+Target single-player desktop macOS with C17 and minimal CMake. Use SDL3 for platform services and initially `SDL_Renderer` for 2D. The 800 × 600 prototype has an orthogonal world, 32 × 32 pixel tiles and a bounded 100 × 100 map. Retain continuous positions and tile-based interactions. Plan for original sprites and simple collisions. Reconsider the renderer only if a measured constraint or required effect justifies it. Image, font and audio helper libraries are later choices.
 
 ```text
 window events + held input + elapsed time (SDL3)
@@ -141,7 +80,7 @@ Treat supervision as a skill with its own evidence. **A** covers requirements, i
 
 ### A first work order
 
-Draft the expectations yourself before showing an agent an implementation. For the port, one possible small task after M0 is to make selection checks repeatable.
+Draft the expectations yourself before showing an agent an implementation. This historical port example illustrates how to make selection checks repeatable.
 
 > **Outcome.** Exercise the existing picker from a C test executable with no window. Keep the application playable.
 >
@@ -196,7 +135,7 @@ Report compilation, passing checks, observed gameplay, coverage and missing case
 
 ## Technical exercises
 
-The original 79 chapter numbers are stable references, grouped here by the first substantial use of each technique. The [roadmap](ROADMAP.md) supplies dependencies and play criteria. Use a row when its question arises. Rows marked optional are investigations outside the required product path. Earlier prototypes may need only a constant or a single flag. Each A row calls for one personal implementation or experiment. For B, design and review the described work. Use the C defaults above throughout.
+The original 79 chapter numbers are stable references, grouped here by the first substantial use of each technique. The [roadmap](ROADMAP.md) supplies dependencies and play criteria. Use a row when its question arises. Rows marked optional are investigations outside the required product path. Earlier prototypes may need only a constant or a single flag. All exercises are elective. Use A/B/C to guide practice only when selected.
 
 ### 1 · The Meadow
 

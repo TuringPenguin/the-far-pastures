@@ -2,11 +2,11 @@
 
 Build a home on Verdantia, learn from a neighboring world and bring a discovery back to the orchard. Keep hand cultivation viable, travel reversible and the pace player-directed. The first release aims for one satisfying arc across Verdantia and Pelagia. More planets, full planetary economies and a second campaign require fresh scope decisions.
 
-[Current state](PROGRESS.md) · [Engineering curriculum](FarPastures-Curriculum.md) · [Game design brief](FarPastures-Curriculum.md#game-design-brief)
+[Current state](PROGRESS.md) · [Work queue](PROGRESS.md#work-queue) · [Development agreement](DEVELOPMENT.md) · [Engineering curriculum](FarPastures-Curriculum.md) · [Game design brief](#game-design-brief)
 
 ## Playable milestones
 
-Each row ends in a demonstration. Numbers express a suggested order. The dependency column determines what can move. Ship a thin path through each loop before adding content. Keep earlier loops playable.
+Choose the next playable behavior here. Any associated study is elective. Each row ends in a demonstration. Numbers express a suggested order. The dependency column determines what can move. Ship a thin path through each loop before adding content. Keep earlier loops playable.
 
 | Milestone | Needs | Done when a player can… | Limit the first version |
 |---|---|---|---|
@@ -31,3 +31,55 @@ These are proposed playtests. If the return trip changes no farming decision, fi
 ## Scope checks
 
 From the first slice, make feedback legible without color alone, test controls and observe where a player gets stuck. Try one original sprite and audio cue once actions work. Integrate polish, playtesting, profiling and clean builds along the way. At every milestone demonstrate the loop from a known starting state, record a failure case and decide what to cut or deepen. Multiplayer, a general engine and a content quota are outside the release plan.
+
+## Game design brief
+
+The player starts with a small homestead in an agricultural research community. A day might include tending an orchard, repairing an irrigation pump, meeting a botanist and observing a distant planet through a village telescope. At the highest development level on each planet, the player can restore or build a permanent gateway. Each destination presents a distinct ecological problem. Existing homes and relationships persist.
+
+The proposed design favors player-directed days, gradual scientific discovery, optional automation and long-term investment in a community. There is no mandatory combat or deadline. Use original characters, maps, narrative, music and artwork. The title, planet names, equipment and technical choices are provisional.
+
+### Daily and long-term decisions
+
+- **Today** choose among cultivation, gathering, social visits, repairs and exploration. Sell goods or reserve them for a project.
+- **This season** improve the homestead, compare crop returns, learn local ecology and help residents finish shared facilities.
+- **This planet** develop science, adapt equipment to local conditions and restore gateway infrastructure. Travel is reversible.
+- **Across planets** bring knowledge home, exchange produce and establish specialized farms while earlier settlements remain accessible.
+
+### Locations and visual direction
+
+Place a farmhouse, orchard and workshop beside a village square. The cooperative handles produce and seed exchange. A botanical institute studies specimens. A library preserves local history. A geological survey station identifies minerals. A forest reserve supports foraging. The observatory and portal site connect scientific discovery to travel. Use solar roofs, moss on old machinery, illuminated greenhouses, small electric vehicles, wind turbines and distant planetary rings to establish a rural technological setting.
+
+### Planet progression
+
+| World | Landscape and community | Central problem | Research and equipment |
+|---|---|---|---|
+| Verdantia | Meadows, forests, rivers, engineers and naturalists | Establish a sustainable farm and restore the first gateway | Soil science, irrigation, composting, solar power, batteries, robotics and greenhouses |
+| Pelagia | Islands, reefs, fishing villages and marine laboratories | Limited soil and fresh water | Desalination, hydroponics, floating farms, aquaculture, tidal power and marine processing |
+| Solara | Canyons, deserts and groundwater survey stations | Water scarcity and extreme heat | Atmospheric water capture, precision irrigation, thermal storage, soil restoration and underground farms |
+| Borealis | Glaciers and geothermal valleys with isolated research outposts | Short growing seasons | Insulation, heating, artificial light, vertical farming and climate regulation |
+| Luminara | Luminous forests and research colonies | Unfamiliar ecological relationships | Alien horticulture, environmental adaptation, remote laboratories and advanced gateways |
+
+Develop Verdantia first. Aim for one connected story across Verdantia and Pelagia in the initial release. The other worlds are expansion candidates. Test portal travel with two tiny maps before investing in second-world content.
+
+### Technology trees
+
+Treat the following as proposed prerequisite graphs. Independent paths may converge. Each unlock should change a decision the player can make.
+
+| Discipline | Paths and dependencies | Practical evidence |
+|---|---|---|
+| Agriculture | Basic cultivation branches into soil science, irrigation and botany. Advanced cultivation, automatic watering and crop adaptation converge on greenhouse farming, then hydroponics and alien cultivation. | Compare plots, harvest crops, submit specimens and grow a crop outside its normal season. |
+| Mechanical engineering | Hand tools lead to mechanical tools and powered machinery. Harvesters lead to robots. Processing equipment leads to advanced manufacturing. Both support autonomous farms. | Repair a machine, build a motor and complete a supervised harvest. |
+| Energy | Electricity unlocks solar and wind generation. Storage and distribution support geothermal and tidal systems, then advanced storage. | Supply a pump through a period without generation. |
+| Planetary science | Astronomy branches into surveys and portal archaeology. Navigation and gateway engineering converge at calibration, followed by travel and interplanetary logistics. | Map a destination, manufacture components and restore a community gateway. |
+
+Use observations, samples, experiments, specialist relationships and community projects as research requirements. Ensure every mandatory prerequisite can be obtained before its own unlock. Keep core access independent of romance.
+
+### Development levels on each planet
+
+| Level | Theme | Completion evidence |
+|---|---|---|
+| 1 | Arrival | Establish shelter and a functioning plot. |
+| 2 | Adaptation | Demonstrate a cultivation technique suited to local conditions. |
+| 3 | Development | Construct and power local infrastructure. |
+| 4 | Mastery | Complete the planet's scientific and community projects. |
+| 5 | Portal activation | Supply components and energy, calibrate the destination and enable return travel. |
