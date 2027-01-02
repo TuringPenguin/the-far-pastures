@@ -4,7 +4,9 @@ project(TheFarPastures LANGUAGES C)
 add_library(far_pastures_core STATIC
     src/camera/camera_movement.c
     src/camera/camera_timing.c
+    src/math/vector2.c
     src/meadow_view.c
+    src/player/player.c
     src/world/farming.c
     src/world/grid.c
     src/world/terrain.c
@@ -24,7 +26,7 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    foreach(test_name IN ITEMS camera_timing camera_movement meadow_view grid_picking terrain field_day farming)
+    foreach(test_name IN ITEMS camera_timing camera_movement meadow_view player_movement grid_picking terrain field_day farming)
         add_executable(test_${test_name} tests/${test_name}.c)
         target_link_libraries(test_${test_name} PRIVATE far_pastures_core)
         add_test(NAME ${test_name} COMMAND test_${test_name})

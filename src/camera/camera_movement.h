@@ -1,17 +1,14 @@
 #ifndef CAMERA_MOVEMENT_H
 #define CAMERA_MOVEMENT_H
 
-typedef struct {
-    float x;
-    float y;
-} Vector2;
+#include "player/player.h"
 
 typedef struct {
     float x;
     float y;
-    float speed;
 } CameraState;
 
-void update_camera(CameraState *camera, Vector2 input, float delta_time);
+// World position of the top-left corner of the field viewport.
+CameraState follow_player(const Player *player);
 
 #endif

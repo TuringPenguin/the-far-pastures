@@ -26,14 +26,14 @@
   <text x="52" y="44" class="title">The Far Pastures · One frame</text>
   <text x="52" y="74">Read down for execution order. Read across for the code each step calls.</text>
   <rect x="52" y="96" width="916" height="76" rx="9" fill="#fff1d5" stroke="#d9b878"/>
-  <text x="72" y="124" class="head note">Once at startup · main.c 207–250</text>
-  <text x="72" y="151">Create the window and renderer. Initialize 10,000 tiles, FarmStatus, CameraState and CameraClock.</text>
+  <text x="72" y="124" class="head note">Once at startup · main.c 240–288</text>
+  <text x="72" y="151">Create the window and renderer. Initialize 10,000 tiles, farm status, player, camera and clock.</text>
   <path d="M240 172V217" class="wire"/>
   <text x="52" y="204" class="label">MAIN.C  /  SDL3</text>
   <text x="490" y="204" class="label coretext">FAR_PASTURES_CORE  /  C17</text>
 
   <rect x="52" y="220" width="375" height="219" rx="9" class="app"/>
-  <text x="72" y="249" class="head">1   Drain events · 251–269</text>
+  <text x="72" y="249" class="head">1   Drain events · 289–307</text>
   <text x="72" y="275" class="code">handle_farm_event() · 35–74</text>
   <text x="72" y="305">Click with the displayed camera</text>
   <text x="72" y="333">1 / 2 / 3 select a tool</text>
@@ -54,18 +54,18 @@
 
   <path d="M240 439V462" class="wire"/>
   <rect x="52" y="466" width="375" height="98" rx="9" class="app"/>
-  <text x="72" y="495" class="head">2   Pan the camera · 271–280</text>
+  <text x="72" y="495" class="head">2   Move the player · 309–320</text>
   <text x="72" y="523">Read focus, elapsed time and WASD.</text>
   <text x="72" y="548">Keep fractional pixel coordinates.</text>
   <rect x="490" y="466" width="478" height="98" rx="9" class="core"/>
-  <text x="510" y="495" class="head coretext">camera_timing.c + camera_movement.c</text>
-  <text x="510" y="523" class="code">camera_delta_seconds() → update_camera()</text>
-  <text x="510" y="548">Cap the step at 100 ms. Normalize direction.</text>
+  <text x="510" y="495" class="head coretext">Player movement and camera follow</text>
+  <text x="510" y="523" class="code">update_player() → keep_player_in_field()</text>
+  <text x="510" y="548">follow_player() keeps the view inside the field.</text>
   <path d="M427 515H485" class="call"/>
 
   <path d="M240 564V587" class="wire"/>
   <rect x="52" y="591" width="375" height="83" rx="9" class="app"/>
-  <text x="72" y="622" class="head">3   Resolve hover · 282–289</text>
+  <text x="72" y="622" class="head">3   Resolve hover · 322–329</text>
   <text x="72" y="651">Sample the cursor after movement.</text>
   <rect x="490" y="591" width="478" height="83" rx="9" class="core"/>
   <text x="510" y="622" class="head coretext">Build the view · meadow_view.c + grid.c</text>
@@ -74,9 +74,9 @@
 
   <path d="M240 674V697" class="wire"/>
   <rect x="52" y="701" width="375" height="103" rx="9" class="app"/>
-  <text x="72" y="730" class="head">4   Draw and present · 290–302</text>
-  <text x="72" y="757" class="code">draw_meadow() · 172–205</text>
-  <text x="72" y="783">Draw plots, outline and toolbar.</text>
+  <text x="72" y="730" class="head">4   Draw and present · 330–343</text>
+  <text x="72" y="757" class="code">draw_meadow() · 201–238</text>
+  <text x="72" y="783">Draw plots, outline, player and toolbar.</text>
   <rect x="490" y="701" width="478" height="103" rx="9" class="core"/>
   <text x="510" y="730" class="head coretext">Read only · grid.c + farming.c</text>
   <text x="510" y="757" class="code">visible_tiles() · carrot_ready()</text>
@@ -85,9 +85,9 @@
   <path d="M52 753H23V249H47" class="wire"/>
   <text x="52" y="837">Next frame   ↖   VSync when available, otherwise a 60 FPS cap</text>
   <path d="M52 854H968" stroke="#c2cec8"/>
-  <text x="52" y="886" class="head">Quit or Esc · 255–269</text>
-  <text x="300" y="886">Skip the rest of the frame → renderer → window → SDL_Quit() · 307–315</text>
+  <text x="52" y="886" class="head">Quit or Esc · 292–307</text>
+  <text x="300" y="886">Skip the rest of the frame → renderer → window → SDL_Quit() · 347–355</text>
   <rect x="52" y="914" width="916" height="61" rx="9" fill="#fff1d5" stroke="#d9b878"/>
   <text x="72" y="940" class="label note">TWO CLOCKS</text>
-  <text x="72" y="961">Elapsed seconds move the camera. Only a Space press advances growth, including offscreen plots.</text>
+  <text x="72" y="961">Elapsed seconds move the player. Only a Space press advances growth, including offscreen plots.</text>
 </svg>

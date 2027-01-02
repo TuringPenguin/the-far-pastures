@@ -1,12 +1,12 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <math.h>
 
 #include "camera/camera_movement.h"
 #include "camera/camera_timing.h"
 #include "meadow_view.h"
+#include "player/player.h"
 #include "world/farming.h"
-
-enum { SCREEN_WIDTH = 800, SCREEN_HEIGHT = 600, FIELD_HEIGHT = SCREEN_HEIGHT - 56 };
 
 typedef enum { HOE, CARROT_SEEDS, WATERING_CAN } Tool;
 
@@ -152,7 +152,7 @@ static bool draw_toolbar(SDL_Renderer *renderer, FarmStatus status, const Tile *
     }
     if (!SDL_SetRenderDrawColor(renderer, 239, 245, 218, 255) ||
         !SDL_RenderDebugTextFormat(renderer, info_x, y+13, "Day %u   Carrots %u", status.day, status.carrots) ||
-        !SDL_RenderDebugText(renderer, 16, y+37, "Left click: use   Right click: harvest   Space: next day")) {
+        !SDL_RenderDebugText(renderer, 16, y+37, "WASD: move  L-click: use  R-click: harvest  Space: next day")) {
         return false;
     }
     if (hover == NULL || hover->terrain != TILLED_SOIL) {
@@ -169,7 +169,37 @@ static bool draw_toolbar(SDL_Renderer *renderer, FarmStatus status, const Tile *
                                      soil, hover->crop.growth_days, CARROT_MATURITY_DAYS);
 }
 
-static bool draw_meadow(SDL_Renderer *renderer, MeadowView view, const Tile *map, FarmStatus status)
+static bool draw_player(SDL_Renderer *renderer, MeadowView view, const Player *player)
+{
+    // Round the world anchor once, then use the same camera as the tiles.
+    const float x = roundf(player->x) - view.camera_x - PLAYER_WIDTH / 2;
+    const float y = roundf(player->y) - view.camera_y - PLAYER_HEIGHT;
+    const SDL_Color ink = {27, 32, 56, 255};
+    const SDL_Color shell = {255, 244, 206, 255};
+    const SDL_Color suit = {255, 157, 56, 255};
+    const SDL_Color glass = {91, 219, 229, 255};
+
+    // Boots, suit and helmet. The visor disappears when facing away.
+    if (!fill(renderer, (SDL_FRect){x+3, y+22, 6, 6}, ink) ||
+        !fill(renderer, (SDL_FRect){x+11, y+22, 6, 6}, ink) ||
+        !fill(renderer, (SDL_FRect){x+2, y+14, 16, 10}, ink) ||
+        !fill(renderer, (SDL_FRect){x+4, y+16, 12, 6}, suit) ||
+        !fill(renderer, (SDL_FRect){x+3, y, 14, 16}, ink) ||
+        !fill(renderer, (SDL_FRect){x, y+3, 20, 10}, ink) ||
+        !fill(renderer, (SDL_FRect){x+5, y+2, 10, 12}, shell) ||
+        !fill(renderer, (SDL_FRect){x+2, y+5, 16, 6}, shell)) {
+        return false;
+    }
+    if (player->direction == UP) {
+        return fill(renderer, (SDL_FRect){x+7, y+16, 6, 6}, ink);
+    }
+    const float visor_x = x + (player->direction == LEFT ? 0 : player->direction == RIGHT ? 8 : 4);
+    return fill(renderer, (SDL_FRect){visor_x, y+5, 12, 8}, ink) &&
+           fill(renderer, (SDL_FRect){visor_x+2, y+7, 8, 4}, glass);
+}
+
+static bool draw_meadow(SDL_Renderer *renderer, MeadowView view, const Tile *map,
+                        FarmStatus status, const Player *player)
 {
     const TileRange columns = visible_tiles(view.camera_x, SCREEN_WIDTH, TILE_WIDTH, MAP_WIDTH);
     const TileRange rows = visible_tiles(view.camera_y, FIELD_HEIGHT, TILE_HEIGHT, MAP_HEIGHT);
@@ -199,6 +229,9 @@ static bool draw_meadow(SDL_Renderer *renderer, MeadowView view, const Tile *map
                 }
             }
         }
+    }
+    if (!draw_player(renderer, view, player)) {
+        return false;
     }
     const Tile *hover = view.has_selection ? &map[tile_index(view.selected, MAP_WIDTH)] : NULL;
     return draw_toolbar(renderer, status, hover) && SDL_RenderPresent(renderer);
@@ -238,15 +271,27 @@ int main(int argc, char *argv[])
         goto cleanup;
     }
 
+    /** vsync handling logic to avoid tearing **/
     const bool vsync_enabled = SDL_SetRenderVSync(renderer, 1);
     if (!vsync_enabled) {
         SDL_Log("VSync unavailable, using 60 FPS fallback: %s", SDL_GetError());
     }
 
     // GRASS is zero. Initialize the whole field once and keep it between frames.
+    /**
+    * Initializing variables for the game state:
+    * - Tile map to 0 (GRASS)
+    * - Status of the farm
+    * - Player state; set speed, direction, and exact centering
+    * - Initialize camera state and camera clock
+    */
     Tile map[MAP_WIDTH * MAP_HEIGHT] = {0};
     FarmStatus status = { .selected = HOE, .day = 1 };
-    CameraState camera = { .speed = 240.0f };
+    Player player = {
+        .x = SCREEN_WIDTH / 2, .y = FIELD_HEIGHT / 2,
+        .speed = 160.0f, .direction = DOWN
+    };
+    CameraState camera = follow_player(&player);
     CameraClock camera_clock = {0};
     bool running = true;
     while (running) {
@@ -278,7 +323,9 @@ int main(int argc, char *argv[])
             direction_x = keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A];
             direction_y = keys[SDL_SCANCODE_S] - keys[SDL_SCANCODE_W];
         }
-        update_camera(&camera, (Vector2){ direction_x, direction_y }, delta_time);
+        update_player(&player, (Vector2){ direction_x, direction_y }, delta_time);
+        keep_player_in_field(&player, WORLD_WIDTH, WORLD_HEIGHT);
+        camera = follow_player(&player);
 
         SDL_Point hover = {0};
         bool hovering = false;
@@ -288,7 +335,7 @@ int main(int argc, char *argv[])
             hovering = window_to_screen(renderer, mouse_x, mouse_y, &hover);
         }
         const MeadowView view = meadow_view(camera.x, camera.y, hovering, hover.x, hover.y);
-        if (!draw_meadow(renderer, view, map, status)) {
+        if (!draw_meadow(renderer, view, map, status, &player)) {
             SDL_Log("Drawing the meadow failed: %s", SDL_GetError());
             goto cleanup;
         }

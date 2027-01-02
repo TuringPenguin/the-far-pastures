@@ -1,21 +1,17 @@
 #include "camera_movement.h"
+#include "meadow_view.h"
 #include <math.h>
 
-static Vector2 normalize(Vector2 vector)
+static float follow_axis(float target, int viewport, int world)
 {
-    if (vector.x == 0 && vector.y == 0) {
-        return (Vector2){ .x = 0, .y = 0 };
-    }
-    const float magnitude = sqrtf(vector.x * vector.x + vector.y * vector.y);
-    return (Vector2){
-        .x = vector.x / magnitude,
-        .y = vector.y / magnitude
-    };
+    const float centered = target - viewport * 0.5f;
+    return fmaxf(0, fminf(centered, world - viewport));
 }
 
-void update_camera(CameraState *camera, Vector2 input, float delta_time)
+CameraState follow_player(const Player *player)
 {
-    const Vector2 direction = normalize(input);
-    camera->x += direction.x * camera->speed * delta_time;
-    camera->y += direction.y * camera->speed * delta_time;
+    return (CameraState){
+        .x = follow_axis(player->x, SCREEN_WIDTH, WORLD_WIDTH),
+        .y = follow_axis(player->y, FIELD_HEIGHT, WORLD_HEIGHT)
+    };
 }
